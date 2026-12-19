@@ -1,0 +1,16 @@
+{
+  "name": "erpkae",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "mobile": "pnpm --filter @erpkae/mobile start",
+    "mobile:android": "pnpm --filter @erpkae/mobile android",
+    "mobile:ios": "pnpm --filter @erpkae/mobile ios",
+    "web": "pnpm --filter @erpkae/web dev",
+    "api": "pnpm --filter @erpkae/api dev",
+    "tokens": "pnpm --filter @erpkae/design-tokens generate",
+    "design:check": "pnpm --filter @erpkae/design-tokens check",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build"
+  }
+}
