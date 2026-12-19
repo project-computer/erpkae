@@ -54,6 +54,7 @@ export function BudgetPage({
 
   const canAddTask = role === 'office';
 
+
   const openForm = () => {
     clearError();
     setName('');
@@ -111,10 +112,12 @@ export function BudgetPage({
           />
         </div>
         <div className="hero-grid">
-          <div className="kpi">
-            <span className="kpi-label">ใช้งบแล้ว</span>
-            <span className="kpi-value">{summary.percent}%</span>
-          </div>
+          {canSeePrice && (
+            <div className="kpi">
+              <span className="kpi-label">ใช้งบแล้ว</span>
+              <span className="kpi-value">{summary.percent}%</span>
+            </div>
+          )}
           <div className="kpi">
             <span className="kpi-label">ความคืบหน้า</span>
             <span className="kpi-value">{summary.progress}%</span>

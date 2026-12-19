@@ -194,10 +194,36 @@ Nested surfaces: outer radius = inner radius + padding when the inset is visible
 
 ### Application shell
 
-- Desktop (≥1024): 240px sidebar (brand, nav, footer controls) + content. No topbar.
-- Sidebar footer: role select (styled native select with chevron), theme control (ระบบ/สว่าง/มืด), API state, demo note.
-- Mobile (<1024): 52px sticky header (brand, role select, theme cycle) + content + 56px bottom nav (icon + label, safe-area padding).
+- Desktop (≥1024): 240px sidebar (brand, role-filtered nav, footer) + content. No topbar.
+- Sidebar footer: signed-in user (name + role) with a quiet logout, theme control (ระบบ/สว่าง/มืด), API state, demo note.
+- Mobile (<1024): 52px sticky header (brand, role label, theme cycle, logout) + content + 56px bottom nav (icon + label, safe-area padding).
+- Navigation only lists destinations the signed-in role may open; there is no role switcher.
 - Active nav: `surfaceMuted` fill, foreground text, sage icon.
+
+### Authentication
+
+- The app opens on a login card (380px, hairline border, brand, username/password, demo accounts, theme control) until a session exists.
+- A stored token is restored through `GET /api/auth/me`; a 401 clears it and returns to the card.
+- Errors from login render inline with `role="alert"`.
+- Demo accounts are listed on the card because this build has fixed credentials; they name the role, not another user's data.
+
+### Access
+
+Visibility is enforced by the API, then mirrored in the UI:
+
+| Action | engineer | warehouse | office | admin |
+| --- | :-: | :-: | :-: | :-: |
+| Read project / requisitions / stock | ✓ | ✓ | ✓ | ✓ |
+| See price and cost fields | – | – | ✓ | ✓ |
+| Create requisition | ✓ | – | – | – |
+| Approve / reject | – | – | – | ✓ |
+| Issue stock | – | ✓ | – | – |
+| Add task / receive inventory | – | – | ✓ | – |
+| Update progress | ✓ | – | – | – |
+
+- Price and cost fields are omitted (rendered `–`) for engineer and warehouse; the server never sends them.
+- A role without a page's permission does not see its nav item (inventory: warehouse/office/admin; budget: engineer/office/admin).
+- The warehouse sees stock but not task budgets; engineers see task budgets but not unit prices.
 
 ### Button
 

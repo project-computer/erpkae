@@ -7,7 +7,7 @@ import { Meter } from '../components/Meter';
 import { PageHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
 import { WorkflowSteps } from '../components/WorkflowSteps';
-import { daysText, money, num, percent, qtyText, timeText } from '../lib/format';
+import { daysText, money, moneyOrDash, num, percent, qtyText, timeText } from '../lib/format';
 import type { InventoryItem, Project, ReqStatus, Requisition, Role } from '../types';
 
 type Filter = 'all' | ReqStatus | 'closed';
@@ -153,11 +153,8 @@ export function RequisitionsPage({
     setConfirm(state);
   };
 
-  const reqTask = project?.tasks.find((t) => t.id === taskId);
   const reqItem = inventory.find((i) => i.id === itemId);
   const qtyNum = Number(qty) || 0;
-  const previewRemaining =
-    (reqTask?.budget ?? 0) - (reqTask?.actualCost ?? 0) - (reqItem?.unitPrice ?? 0) * qtyNum;
   const stockShort = reqItem ? qtyNum > reqItem.stock : true;
 
   const handleCreate = async (e: FormEvent) => {
@@ -260,7 +257,7 @@ export function RequisitionsPage({
                       <span className="queue-time">{timeText(req.createdAt)}</span>
                     </span>
                   </span>
-                  {canSeePrice && <span className="queue-cost">{money(req.totalCost)}</span>}
+                  {canSeePrice && <span className="queue-cost">{moneyOrDash(req.totalCost)}</span>}
                 </button>
               </li>
             ))}
@@ -317,13 +314,13 @@ export function RequisitionsPage({
                 {canSeePrice && (
                   <div className="meta-cell">
                     <dt>ราคา/หน่วย (ณ วันเบิก)</dt>
-                    <dd className="mono">{money(active.snapshotPrice)}</dd>
+                    <dd className="mono">{moneyOrDash(active.snapshotPrice)}</dd>
                   </div>
                 )}
                 {canSeePrice && (
                   <div className="meta-cell">
                     <dt>มูลค่าใบเบิก</dt>
-                    <dd className="mono fig-lg">{money(active.totalCost)}</dd>
+                    <dd className="mono fig-lg">{moneyOrDash(active.totalCost)}</dd>
                   </div>
                 )}
                 <div className="meta-cell">
@@ -374,7 +371,7 @@ export function RequisitionsPage({
                     <p className={`stock-note ${activeItem.stock <= 20 ? 'is-low' : ''}`}>
                       {activeItem.stock <= 20 ? 'สต็อกต่ำ' : 'พร้อมจ่าย'}
                     </p>
-                    {canSeePrice && (
+                    {canSeePrice && activeItem.unitPrice !== null && (
                       <p className="sub-line">
                         ราคาทุน {money(activeItem.unitPrice)}/{activeItem.unit}
                       </p>
@@ -382,7 +379,7 @@ export function RequisitionsPage({
                   </section>
                 )}
 
-                {activeTask && (
+                {activeTask && role !== 'warehouse' && (
                   <section className="sub-card" aria-label="งบของหมวดงานนี้">
                     <h3 className="sub-title">งบหมวดงาน</h3>
                     <p className="sub-line">{activeTask.name}</p>
@@ -453,7 +450,7 @@ export function RequisitionsPage({
               {canSeePrice && (
                 <div className="confirm-row">
                   <span className="confirm-key">มูลค่า</span>
-                  <span className="confirm-val mono">{money(confirm.req.totalCost)}</span>
+                  <span className="confirm-val mono">{moneyOrDash(confirm.req.totalCost)}</span>
                 </div>
               )}
               {confirm.kind === 'approve' && (
@@ -470,12 +467,14 @@ export function RequisitionsPage({
                       {num(stockAfter)} {confirm.req.unit}
                     </span>
                   </div>
-                  <div className="confirm-row">
-                    <span className="confirm-key">งบหมวดงานหลังจ่าย</span>
-                    <span className={`confirm-val mono ${budgetAfter < 0 ? 'is-over' : ''}`}>
-                      {money(budgetAfter)}
-                    </span>
-                  </div>
+                  {canSeePrice && (
+                    <div className="confirm-row">
+                      <span className="confirm-key">งบหมวดงานหลังจ่าย</span>
+                      <span className={`confirm-val mono ${budgetAfter < 0 ? 'is-over' : ''}`}>
+                        {money(budgetAfter)}
+                      </span>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -550,13 +549,12 @@ export function RequisitionsPage({
               />
             </label>
             <div className="form-preview">
-              <span>งบคงเหลือหลังเบิก</span>
-              <span className={`mono ${previewRemaining < 0 ? 'is-over' : ''}`}>
-                {money(previewRemaining)}
+              <span>สต็อกคงเหลือ</span>
+              <span className="mono">
+                {reqItem ? qtyText(reqItem.stock, reqItem.unit) : '–'}
               </span>
-              {previewRemaining < 0 && (
-                <span className="preview-warn">เกินงบหมวดงาน · จะส่งให้ผู้บริหารอนุมัติก่อน</span>
-              )}
+              <span>ขอเบิก</span>
+              <span className="mono">{qtyNum > 0 ? qtyText(qtyNum, reqItem?.unit ?? '') : '–'}</span>
               {stockShort && <span className="preview-warn">สต็อกไม่พอสำหรับจำนวนนี้</span>}
             </div>
             {error && <p className="preview-warn">{error}</p>}

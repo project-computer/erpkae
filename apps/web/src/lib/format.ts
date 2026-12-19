@@ -5,6 +5,9 @@ export const money = (n: number) =>
     ? `-฿${Math.round(Math.abs(n)).toLocaleString('en-US')}`
     : `฿${Math.round(n).toLocaleString('en-US')}`;
 
+export const moneyOrDash = (n: number | null | undefined) =>
+  n === null || n === undefined ? '–' : money(n);
+
 export const num = (n: number) => n.toLocaleString('en-US');
 
 export const qtyText = (q: number, unit: string) => `${num(q)}\u00A0${unit}`;

@@ -2,6 +2,13 @@ export type Role = 'office' | 'warehouse' | 'admin' | 'engineer';
 
 export type ReqStatus = 'pending_admin' | 'pending_warehouse' | 'approved' | 'rejected';
 
+export interface User {
+  id: string;
+  username: string;
+  name: string;
+  role: Role;
+}
+
 export interface Task {
   id: string;
   name: string;
@@ -24,7 +31,8 @@ export interface InventoryItem {
   name: string;
   unit: string;
   stock: number;
-  unitPrice: number;
+  /** Only returned to roles allowed to see cost. */
+  unitPrice: number | null;
 }
 
 export interface Requisition {
@@ -36,8 +44,10 @@ export interface Requisition {
   itemName: string;
   unit: string;
   qty: number;
-  snapshotPrice: number;
-  totalCost: number;
+  /** Only returned to roles allowed to see cost. */
+  snapshotPrice: number | null;
+  /** Only returned to roles allowed to see cost. */
+  totalCost: number | null;
   status: ReqStatus;
   createdAt: string;
 }

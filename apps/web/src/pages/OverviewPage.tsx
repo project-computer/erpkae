@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { daysText, LOW_STOCK, money, num, percent, qtyText, timeText } from '../lib/format';
+import { daysText, LOW_STOCK, money, moneyOrDash, num, percent, qtyText, timeText } from '../lib/format';
 import type { InventoryItem, Project, Requisition, Role } from '../types';
 import { EmptyState } from '../components/EmptyState';
 import { Meter } from '../components/Meter';
@@ -90,10 +90,12 @@ export function OverviewPage({
           />
         </div>
         <div className="hero-grid">
-          <div className="kpi">
-            <span className="kpi-label">ใช้งบแล้ว</span>
-            <span className="kpi-value">{summary.percent}%</span>
-          </div>
+          {canSeePrice && (
+            <div className="kpi">
+              <span className="kpi-label">ใช้งบแล้ว</span>
+              <span className="kpi-value">{summary.percent}%</span>
+            </div>
+          )}
           <div className="kpi">
             <span className="kpi-label">ความคืบหน้า</span>
             <span className="kpi-value">{summary.progress}%</span>
@@ -140,7 +142,7 @@ export function OverviewPage({
                     <span className="pending-title">{r.itemName}</span>
                     <span className="pending-sub">
                       {r.taskName} · {qtyText(r.qty, r.unit)}
-                      {canSeePrice ? ` · ${money(r.totalCost)}` : ''}
+                      {canSeePrice ? ` · ${moneyOrDash(r.totalCost)}` : ''}
                     </span>
                   </span>
                   <StatusPill status={r.status} />
@@ -212,7 +214,7 @@ export function OverviewPage({
                       <td>
                         <StatusPill status={r.status} />
                       </td>
-                      {canSeePrice && <td className="num mono">{money(r.totalCost)}</td>}
+                      {canSeePrice && <td className="num mono">{moneyOrDash(r.totalCost)}</td>}
                       <td className="num">{timeText(r.createdAt)}</td>
                     </tr>
                   ))}
@@ -232,7 +234,7 @@ export function OverviewPage({
                   </div>
                   <div className="data-card-row">
                     <span>{timeText(r.createdAt)}</span>
-                    {canSeePrice && <span className="mono">{money(r.totalCost)}</span>}
+                    {canSeePrice && <span className="mono">{moneyOrDash(r.totalCost)}</span>}
                   </div>
                 </div>
               ))}

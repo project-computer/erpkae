@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import type { InventoryItem, Project, Requisition, Role } from '../types';
+import type { InventoryItem, Project, Requisition } from '../types';
 
 /**
- * One data source for the whole console: the three API collections, the demo
- * role, and a `run` wrapper that reloads after every successful mutation.
+ * One data source for the whole console: the three API collections and a
+ * `run` wrapper that reloads after every successful mutation.
  */
 export function useErp() {
-  const [role, setRole] = useState<Role>('admin');
   const [projects, setProjects] = useState<Project[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [requisitions, setRequisitions] = useState<Requisition[]>([]);
@@ -56,8 +55,6 @@ export function useErp() {
   );
 
   return {
-    role,
-    setRole,
     projects,
     inventory,
     requisitions,

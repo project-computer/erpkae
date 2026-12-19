@@ -141,10 +141,16 @@ html[data-theme='dark'] {
     font-weight: 600;
     transition: top var(--motion-focus) var(--motion-ease-standard),
       border-color var(--motion-hover) var(--motion-ease-color),
-      background-color var(--motion-hover) var(--motion-ease-color);
+      background-color var(--motion-hover) var(--motion-ease-color),
+      transform var(--motion-press-down) var(--motion-ease-standard);
   }
   .skip-link:focus {
     top: 12px;
+  }
+  .skip-link:active {
+    border-color: var(--foreground);
+    background: var(--surface-muted);
+    transform: scale(0.98);
   }
 
   /* ── Application shell ─────────────────────────────────────────────── */
@@ -247,10 +253,9 @@ html[data-theme='dark'] {
     color: var(--muted-foreground);
     pointer-events: none;
   }
-  .toolbar-select,
   .toolbar-btn {
     height: 30px;
-    padding: 0 26px 0 8px;
+    padding: 0 8px;
     border: 1px solid var(--border);
     border-radius: var(--r-control);
     background: var(--surface);
@@ -258,12 +263,9 @@ html[data-theme='dark'] {
     font-family: var(--font-sans);
     font-size: var(--type-label);
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     transition: border-color var(--motion-hover) var(--motion-ease-color);
-  }
-  .toolbar-btn {
-    padding: 0 8px;
-    white-space: nowrap;
   }
   .theme-seg {
     display: flex;
@@ -311,6 +313,113 @@ html[data-theme='dark'] {
     padding: 0 2px;
     font-size: var(--type-caption);
     color: var(--muted-foreground);
+  }
+  .side-user {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .side-user-name {
+    overflow: hidden;
+    font-size: var(--type-label);
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .side-user-role {
+    margin-top: 1px;
+    font-size: var(--type-caption);
+    color: var(--muted-foreground);
+  }
+  .side-logout {
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-control);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--type-caption);
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--motion-hover) var(--motion-ease-color),
+      color var(--motion-hover) var(--motion-ease-color);
+  }
+  .mobile-role {
+    font-size: var(--type-caption);
+    font-weight: 600;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+
+  /* ── Authentication ───────────────────────────────────────────────── */
+  .auth {
+    display: grid;
+    min-height: 100dvh;
+    place-items: center;
+    padding: 24px;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 28px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-hero);
+    background: var(--surface);
+  }
+  .auth-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-bottom: 24px;
+  }
+  .auth-title {
+    margin-bottom: 18px;
+    font-size: var(--type-display);
+    line-height: var(--leading-display);
+    font-weight: var(--weight-display);
+    letter-spacing: var(--tracking-display);
+  }
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .auth-demo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .auth-accounts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .auth-account {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-control);
+    background: var(--surface);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: var(--type-label);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .auth-account-role {
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+  .auth-card .theme-seg {
+    margin-top: 20px;
   }
 
   .shell-main {
@@ -1468,8 +1577,14 @@ html[data-theme='dark'] {
   .pending-item:hover .pending-title {
     color: var(--success);
   }
-  .toolbar-select:hover,
   .toolbar-btn:hover {
+    border-color: var(--border-strong);
+  }
+  .side-logout:hover {
+    border-color: var(--border-strong);
+    color: var(--foreground);
+  }
+  .auth-account:hover {
     border-color: var(--border-strong);
   }
   .btn-ghost:hover {

@@ -1,6 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { hashPassword } from './auth';
 
 const dbPath = process.env.DATABASE_PATH ?? join(import.meta.dir, '..', 'data', 'erpkae.db');
 mkdirSync(dirname(dbPath), { recursive: true });
@@ -55,7 +56,43 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_req_status ON requisitions(status);
   CREATE INDEX IF NOT EXISTS idx_req_task ON requisitions(task_id);
   CREATE INDEX IF NOT EXISTS idx_req_item ON requisitions(item_id);
+
+  CREATE TABLE IF NOT EXISTS users (
+    id            TEXT PRIMARY KEY,
+    username      TEXT NOT NULL UNIQUE,
+    name          TEXT NOT NULL,
+    role          TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    token      TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    expires_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 `);
+
+function seedUsers() {
+  const row = db.query('SELECT COUNT(*) AS count FROM users').get() as { count: number };
+  if (row.count > 0) return;
+
+  const insert = db.query(
+    'INSERT INTO users (id, username, name, role, password_hash) VALUES (?, ?, ?, ?, ?)'
+  );
+  const seed = db.transaction(() => {
+    insert.run('u_engineer', 'somchai', 'สมชาย กิตติพงษ์', 'engineer', hashPassword('demo1234'));
+    insert.run('u_warehouse', 'niran', 'นิรันดร์ พงษ์ไทย', 'warehouse', hashPassword('demo1234'));
+    insert.run('u_office', 'ploy', 'พลอย ศรีสมุทร', 'office', hashPassword('demo1234'));
+    insert.run('u_admin', 'krit', 'กฤษณ์ ธนวัฒน์', 'admin', hashPassword('demo1234'));
+  });
+  seed();
+}
+
+seedUsers();
 
 function seedIfEmpty() {
   const row = db.query('SELECT COUNT(*) AS count FROM projects').get() as { count: number };

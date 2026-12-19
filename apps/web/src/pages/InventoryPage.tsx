@@ -3,7 +3,7 @@ import { api } from '../api';
 import { Dialog } from '../components/Dialog';
 import { EmptyState } from '../components/EmptyState';
 import { PageHeader } from '../components/PageHeader';
-import { LOW_STOCK, money, num } from '../lib/format';
+import { LOW_STOCK, money, moneyOrDash, num } from '../lib/format';
 import type { InventoryItem, Role } from '../types';
 
 type Props = {
@@ -36,14 +36,14 @@ export function InventoryPage({
   const [price, setPrice] = useState('');
   const titleId = useId();
 
-  const canManage = role === 'office' || role === 'admin';
+  const canManage = role === 'office';
 
   const lowCount = useMemo(
     () => inventory.filter((i) => i.stock <= LOW_STOCK).length,
     [inventory]
   );
   const stockValue = useMemo(
-    () => inventory.reduce((sum, i) => sum + i.stock * i.unitPrice, 0),
+    () => inventory.reduce((sum, i) => sum + i.stock * (i.unitPrice ?? 0), 0),
     [inventory]
   );
 
@@ -155,9 +155,11 @@ export function InventoryPage({
                           </span>
                         )}
                       </td>
-                      {canSeePrice && <td className="num mono">{money(item.unitPrice)}</td>}
+                      {canSeePrice && <td className="num mono">{moneyOrDash(item.unitPrice)}</td>}
                       {canSeePrice && (
-                        <td className="num mono">{money(item.stock * item.unitPrice)}</td>
+                        <td className="num mono">
+                          {moneyOrDash(item.unitPrice === null ? null : item.stock * item.unitPrice)}
+                        </td>
                       )}
                     </tr>
                   ))}
@@ -194,7 +196,7 @@ export function InventoryPage({
                   {canSeePrice && (
                     <div className="data-card-row">
                       <span>ราคา/หน่วย</span>
-                      <span className="mono">{money(item.unitPrice)}</span>
+                      <span className="mono">{moneyOrDash(item.unitPrice)}</span>
                     </div>
                   )}
                 </div>

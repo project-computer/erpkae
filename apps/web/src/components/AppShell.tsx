@@ -1,28 +1,31 @@
 import type { ReactNode } from 'react';
 import type { ThemeMode } from '../hooks/useTheme';
-import type { Role } from '../types';
+import { ROLE_LABEL } from '../lib/roles';
+import type { Role, User } from '../types';
 import { Icon, type IconName } from './Icon';
+import { ThemeControl } from './ThemeControl';
 
 export type Page = 'overview' | 'requisitions' | 'inventory' | 'budget';
 
-const NAV: { id: Page; label: string; short: string; icon: IconName }[] = [
-  { id: 'overview', label: 'ภาพรวม', short: 'ภาพรวม', icon: 'overview' },
-  { id: 'requisitions', label: 'ใบเบิกวัสดุ', short: 'ใบเบิก', icon: 'requisitions' },
-  { id: 'inventory', label: 'คลังวัสดุ', short: 'คลัง', icon: 'inventory' },
-  { id: 'budget', label: 'งบประมาณ', short: 'งบ', icon: 'budget' },
-];
+const ALL: Role[] = ['engineer', 'warehouse', 'office', 'admin'];
 
-const ROLES: { id: Role; label: string }[] = [
-  { id: 'engineer', label: 'นายช่าง' },
-  { id: 'warehouse', label: 'คลังสินค้า' },
-  { id: 'office', label: 'ออฟฟิศ' },
-  { id: 'admin', label: 'ผู้บริหาร' },
-];
-
-const THEMES: { id: ThemeMode; label: string }[] = [
-  { id: 'system', label: 'ระบบ' },
-  { id: 'light', label: 'สว่าง' },
-  { id: 'dark', label: 'มืด' },
+const NAV: { id: Page; label: string; short: string; icon: IconName; roles: Role[] }[] = [
+  { id: 'overview', label: 'ภาพรวม', short: 'ภาพรวม', icon: 'overview', roles: ALL },
+  { id: 'requisitions', label: 'ใบเบิกวัสดุ', short: 'ใบเบิก', icon: 'requisitions', roles: ALL },
+  {
+    id: 'inventory',
+    label: 'คลังวัสดุ',
+    short: 'คลัง',
+    icon: 'inventory',
+    roles: ['warehouse', 'office', 'admin'],
+  },
+  {
+    id: 'budget',
+    label: 'งบประมาณ',
+    short: 'งบ',
+    icon: 'budget',
+    roles: ['engineer', 'office', 'admin'],
+  },
 ];
 
 const THEME_LABEL: Record<ThemeMode, string> = { system: 'ระบบ', light: 'สว่าง', dark: 'มืด' };
@@ -31,8 +34,8 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark
 type Props = {
   page: Page;
   onNavigate: (page: Page) => void;
-  role: Role;
-  onRoleChange: (role: Role) => void;
+  user: User;
+  onLogout: () => void;
   themeMode: ThemeMode;
   onThemeMode: (mode: ThemeMode) => void;
   pendingCount: number;
@@ -44,8 +47,8 @@ type Props = {
 export function AppShell({
   page,
   onNavigate,
-  role,
-  onRoleChange,
+  user,
+  onLogout,
   themeMode,
   onThemeMode,
   pendingCount,
@@ -53,27 +56,11 @@ export function AppShell({
   onRetry,
   children,
 }: Props) {
-  const roleSelect = (
-    <span className="select-wrap">
-      <select
-        className="toolbar-select ui-focus"
-        value={role}
-        aria-label="บทบาท"
-        onChange={(e) => onRoleChange(e.target.value as Role)}
-      >
-        {ROLES.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.label}
-          </option>
-        ))}
-      </select>
-      <Icon name="chevron" size={14} className="select-chevron" />
-    </span>
-  );
+  const nav = NAV.filter((item) => item.roles.includes(user.role));
 
   return (
     <div className="shell">
-      <a className="skip-link ui-press" href="#main">
+      <a className="skip-link" href="#main">
         ข้ามไปยังเนื้อหา
       </a>
 
@@ -86,7 +73,7 @@ export function AppShell({
         </div>
 
         <nav className="side-nav" aria-label="เมนูหลัก">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -104,22 +91,21 @@ export function AppShell({
         </nav>
 
         <div className="side-foot">
-          <div className="side-controls">
-            {roleSelect}
-            <div className="theme-seg" role="group" aria-label="ธีม">
-              {THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className="ui-press ui-focus theme-btn"
-                  aria-pressed={themeMode === t.id}
-                  onClick={() => onThemeMode(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
+          <div className="side-user">
+            <div className="min-w-0">
+              <div className="side-user-name">{user.name}</div>
+              <div className="side-user-role">{ROLE_LABEL[user.role]}</div>
             </div>
+            <button
+              type="button"
+              className="ui-press ui-focus side-logout"
+              onClick={onLogout}
+              aria-label="ออกจากระบบ"
+            >
+              ออก
+            </button>
           </div>
+          <ThemeControl mode={themeMode} onChange={onThemeMode} />
           <span className={`api-state ${error ? 'is-off' : 'is-on'}`}>
             <span className="api-dot" aria-hidden="true" />
             {error ? 'API ขัดข้อง' : 'API ออนไลน์'}
@@ -134,11 +120,7 @@ export function AppShell({
             ERPKAE
           </span>
           <div className="mobile-controls">
-            <span className={`api-state ${error ? 'is-off' : 'is-on'}`}>
-              <span className="api-dot" aria-hidden="true" />
-              <span className="sr-only">{error ? 'API ขัดข้อง' : 'API ออนไลน์'}</span>
-            </span>
-            {roleSelect}
+            <span className="mobile-role">{ROLE_LABEL[user.role]}</span>
             <button
               type="button"
               className="ui-press ui-focus toolbar-btn"
@@ -146,6 +128,13 @@ export function AppShell({
               aria-label={`ธีม ${THEME_LABEL[themeMode]} แตะเพื่อเปลี่ยน`}
             >
               {THEME_LABEL[themeMode]}
+            </button>
+            <button
+              type="button"
+              className="ui-press ui-focus toolbar-btn"
+              onClick={onLogout}
+            >
+              ออก
             </button>
           </div>
         </header>
@@ -171,7 +160,7 @@ export function AppShell({
       </div>
 
       <nav className="mobile-nav" aria-label="เมนูมือถือ">
-        {NAV.map((item) => (
+        {nav.map((item) => (
           <button
             key={item.id}
             type="button"

@@ -1,5 +1,12 @@
 export type Role = 'office' | 'warehouse' | 'admin' | 'engineer';
 
+export interface AuthUser {
+  id: string;
+  username: string;
+  name: string;
+  role: Role;
+}
+
 export type ReqStatus = 'pending_admin' | 'pending_warehouse' | 'approved' | 'rejected';
 
 export interface Task {

@@ -1,5 +1,6 @@
 import { db } from './db';
-import type { InventoryItem, Project, Requisition, ReqStatus, Task } from './types';
+import { newToken, verifyPassword } from './auth';
+import type { AuthUser, InventoryItem, Project, Requisition, ReqStatus, Role, Task } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -89,6 +90,56 @@ const REQ_SELECT = `
   JOIN tasks t ON t.id = r.task_id
   JOIN inventory_items i ON i.id = r.item_id
 `;
+
+// --- Auth ---
+interface UserRow {
+  id: string;
+  username: string;
+  name: string;
+  role: string;
+  password_hash: string;
+}
+
+const mapUser = (u: UserRow): AuthUser => ({
+  id: u.id,
+  username: u.username,
+  name: u.name,
+  role: u.role as Role,
+});
+
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function login(username: string, password: string): { token: string; user: AuthUser } {
+  const row = db.query('SELECT * FROM users WHERE username = ?').get(username) as UserRow | null;
+  if (!row || !verifyPassword(password, row.password_hash)) {
+    throw new ApiError(401, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+  }
+
+  const token = newToken();
+  const now = new Date();
+  db.query('DELETE FROM sessions WHERE expires_at <= ?').run(now.toISOString());
+  db.query('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(
+    token,
+    row.id,
+    new Date(now.getTime() + SESSION_TTL_MS).toISOString()
+  );
+  return { token, user: mapUser(row) };
+}
+
+export function userForToken(token: string): AuthUser | null {
+  const row = db
+    .query(
+      `SELECT u.* FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token = ? AND s.expires_at > ?`
+    )
+    .get(token, new Date().toISOString()) as UserRow | null;
+  return row ? mapUser(row) : null;
+}
+
+export function logout(token: string): void {
+  db.query('DELETE FROM sessions WHERE token = ?').run(token);
+}
 
 // --- Reads ---
 export function getProjects(): Project[] {
