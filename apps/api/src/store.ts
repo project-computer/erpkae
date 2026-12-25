@@ -1,5 +1,5 @@
 import { db } from './db';
-import { newToken, verifyPassword } from './auth';
+import { hashPassword, hashToken, newToken, verifyPassword } from './auth';
 import type { AuthUser, InventoryItem, Project, Requisition, ReqStatus, Role, Task } from './types';
 
 export class ApiError extends Error {
@@ -57,6 +57,7 @@ const mapTask = (t: TaskRow): Task => ({
   name: t.name,
   budget: t.budget,
   actualCost: t.actual_cost,
+  remainingBudget: t.budget - t.actual_cost,
   progress: t.progress,
   durationDays: t.duration_days,
 });
@@ -66,7 +67,8 @@ const mapItem = (i: InventoryRow): InventoryItem => ({
   name: i.name,
   unit: i.unit,
   stock: i.stock,
-  unitPrice: i.unit_price,
+  unitPrice: i.unit_price > 0 ? i.unit_price : null,
+  priced: i.unit_price > 0,
 });
 
 const mapReq = (r: ReqRow): Requisition => ({
@@ -109,9 +111,13 @@ const mapUser = (u: UserRow): AuthUser => ({
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function login(username: string, password: string): { token: string; user: AuthUser } {
+/** Verified against when the username does not exist so response timing does not reveal valid users. */
+const DUMMY_PASSWORD_HASH = hashPassword('dummy-password-for-timing');
+
+export async function login(username: string, password: string): Promise<{ token: string; user: AuthUser }> {
   const row = db.query('SELECT * FROM users WHERE username = ?').get(username) as UserRow | null;
-  if (!row || !verifyPassword(password, row.password_hash)) {
+  const valid = await verifyPassword(password, row?.password_hash ?? DUMMY_PASSWORD_HASH);
+  if (!row || !valid) {
     throw new ApiError(401, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
   }
 
@@ -119,7 +125,7 @@ export function login(username: string, password: string): { token: string; user
   const now = new Date();
   db.query('DELETE FROM sessions WHERE expires_at <= ?').run(now.toISOString());
   db.query('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(
-    token,
+    hashToken(token),
     row.id,
     new Date(now.getTime() + SESSION_TTL_MS).toISOString()
   );
@@ -133,12 +139,31 @@ export function userForToken(token: string): AuthUser | null {
        JOIN users u ON u.id = s.user_id
        WHERE s.token = ? AND s.expires_at > ?`
     )
-    .get(token, new Date().toISOString()) as UserRow | null;
+    .get(hashToken(token), new Date().toISOString()) as UserRow | null;
   return row ? mapUser(row) : null;
 }
 
 export function logout(token: string): void {
-  db.query('DELETE FROM sessions WHERE token = ?').run(token);
+  db.query('DELETE FROM sessions WHERE token = ?').run(hashToken(token));
+}
+
+export async function changePassword(
+  user: AuthUser,
+  currentToken: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  const row = db.query('SELECT * FROM users WHERE id = ?').get(user.id) as UserRow | null;
+  if (!row) throw new ApiError(401, 'กรุณาเข้าสู่ระบบ');
+  if (!(await verifyPassword(currentPassword, row.password_hash))) {
+    throw new ApiError(401, 'รหัสผ่านปัจจุบันไม่ถูกต้อง');
+  }
+  if (currentPassword === newPassword) {
+    throw new ApiError(400, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม');
+  }
+  db.query('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), row.id);
+  // Sign out every other session for this user; the current session stays valid.
+  db.query('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(row.id, hashToken(currentToken));
 }
 
 // --- Reads ---
@@ -212,13 +237,22 @@ export function createRequisition(input: {
     | null;
   if (!item) throw new ApiError(404, 'ไม่พบวัสดุ');
 
+  if (item.unit_price <= 0) throw new ApiError(409, 'วัสดุนี้ยังไม่กำหนดราคา');
   if (input.qty <= 0) throw new ApiError(400, 'จำนวนเบิกต้องมากกว่า 0');
   if (input.qty > item.stock) {
     throw new ApiError(409, `สต็อกไม่พอ คงเหลือเพียง ${item.stock} ${item.unit}`);
   }
 
+  // Count other open requisitions for this task so splitting requests cannot bypass admin approval.
+  const outstanding = db
+    .query(
+      `SELECT COALESCE(SUM(total_cost), 0) AS reserved FROM requisitions
+       WHERE task_id = ? AND status IN ('pending_admin', 'pending_warehouse')`
+    )
+    .get(input.taskId) as { reserved: number };
+
   const totalCost = input.qty * item.unit_price;
-  const isOverBudget = task.actual_cost + totalCost > task.budget;
+  const isOverBudget = task.actual_cost + outstanding.reserved + totalCost > task.budget;
   const id = `r_${crypto.randomUUID()}`;
 
   db.query(
@@ -316,6 +350,7 @@ export function addInventory(input: {
   name: string;
   unit: string;
   stock: number;
+  /** 0 = created by warehouse and still waiting for office to set a price. */
   unitPrice: number;
 }): InventoryItem {
   const last = db
@@ -329,6 +364,30 @@ export function addInventory(input: {
     'INSERT INTO inventory_items (id, sku, name, unit, stock, unit_price) VALUES (?, ?, ?, ?, ?, ?)'
   ).run(id, sku, input.name, input.unit, input.stock, input.unitPrice);
 
+  const row = db.query('SELECT * FROM inventory_items WHERE id = ?').get(id) as InventoryRow;
+  return mapItem(row);
+}
+
+export function receiveInventory(id: string, qty: number): InventoryItem {
+  const item = db.query('SELECT * FROM inventory_items WHERE id = ?').get(id) as
+    | InventoryRow
+    | null;
+  if (!item) throw new ApiError(404, 'ไม่พบวัสดุ');
+  if (qty <= 0) throw new ApiError(400, 'จำนวนรับเข้าต้องมากกว่า 0');
+
+  db.query('UPDATE inventory_items SET stock = stock + ? WHERE id = ?').run(qty, id);
+  const row = db.query('SELECT * FROM inventory_items WHERE id = ?').get(id) as InventoryRow;
+  return mapItem(row);
+}
+
+export function setInventoryPrice(id: string, unitPrice: number): InventoryItem {
+  const item = db.query('SELECT * FROM inventory_items WHERE id = ?').get(id) as
+    | InventoryRow
+    | null;
+  if (!item) throw new ApiError(404, 'ไม่พบวัสดุ');
+  if (unitPrice <= 0) throw new ApiError(400, 'ราคาต่อหน่วยต้องมากกว่า 0');
+
+  db.query('UPDATE inventory_items SET unit_price = ? WHERE id = ?').run(unitPrice, id);
   const row = db.query('SELECT * FROM inventory_items WHERE id = ?').get(id) as InventoryRow;
   return mapItem(row);
 }

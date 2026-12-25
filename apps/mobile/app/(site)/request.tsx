@@ -9,13 +9,14 @@ export default function SiteRequestScreen() {
   const inventory = useErpStore((s) => s.inventory);
   const submitReq = useErpStore((s) => s.submitReq);
 
+  const priced = inventory.filter((i) => i.price > 0);
   const [taskId, setTaskId] = useState(tasks[0]?.id ?? '');
-  const [itemId, setItemId] = useState(inventory[0]?.id ?? '');
+  const [itemId, setItemId] = useState(priced[0]?.id ?? '');
   const [qty, setQty] = useState(10);
 
   useEffect(() => {
     if (!tasks.some((t) => t.id === taskId) && tasks[0]) setTaskId(tasks[0].id);
-    if (!inventory.some((i) => i.id === itemId) && inventory[0]) setItemId(inventory[0].id);
+    if (!priced.some((i) => i.id === itemId) && priced[0]) setItemId(priced[0].id);
   }, [tasks, inventory, taskId, itemId]);
 
   const selectedItem = inventory.find((i) => i.id === itemId);
@@ -50,7 +51,7 @@ export default function SiteRequestScreen() {
 
         <Text style={shared.kicker}>2. MATERIAL</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={shared.chips}>
-          {inventory.map((i) => (
+          {priced.map((i) => (
             <TouchableOpacity
               key={i.id}
               onPress={() => setItemId(i.id)}

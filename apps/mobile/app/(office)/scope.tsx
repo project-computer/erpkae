@@ -76,8 +76,8 @@ export default function OfficeScopeScreen() {
               </View>
               <Text
                 style={{
-                  fontSize: 13,
-                  fontWeight: '800',
+                  fontSize: C.type.small.size,
+                  fontWeight: '700',
                   color: remaining < 0 ? C.danger : C.ink,
                   fontVariant: ['tabular-nums'],
                 }}

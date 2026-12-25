@@ -85,8 +85,8 @@ const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: C.bg },
     wrap: { flexGrow: 1, padding: 24, justifyContent: 'center' },
-    brand: { fontSize: 32, fontWeight: '700', color: C.ink, letterSpacing: -0.8 },
-    kicker: { fontSize: 12, fontWeight: '600', color: C.subStrong, marginTop: 4 },
+    brand: { fontSize: C.type.display.size, fontWeight: '700', color: C.ink, letterSpacing: -0.8 },
+    kicker: { fontSize: C.type.label.size, fontWeight: '600', color: C.subStrong, marginTop: 4 },
     themes: { flexDirection: 'row', gap: 6, marginTop: 16, marginBottom: 24 },
     themeChip: {
       paddingHorizontal: 14,
@@ -97,7 +97,7 @@ const makeStyles = (C: AppTheme) =>
       backgroundColor: C.bg,
     },
     themeChipOn: { backgroundColor: C.action, borderColor: C.action },
-    themeTxt: { fontSize: 12, fontWeight: '600', color: C.subStrong },
+    themeTxt: { fontSize: C.type.label.size, fontWeight: '600', color: C.subStrong },
     themeTxtOn: { color: C.onAction },
     list: { gap: 12 },
     card: {
@@ -118,8 +118,8 @@ const makeStyles = (C: AppTheme) =>
       justifyContent: 'center',
       backgroundColor: C.sageSoft,
     },
-    avatarTxt: { color: C.accentStrong, fontSize: 17, fontWeight: '700' },
-    name: { fontSize: 16, fontWeight: '700', color: C.ink },
-    role: { fontSize: 12, color: C.subStrong, marginTop: 2 },
-    arrow: { fontSize: 18, fontWeight: '700', color: C.subStrong },
+    avatarTxt: { color: C.accentStrong, fontSize: C.type.h2.size, fontWeight: '700' },
+    name: { fontSize: C.type.body.size, fontWeight: '700', color: C.ink },
+    role: { fontSize: C.type.caption.size, color: C.subStrong, marginTop: 2 },
+    arrow: { fontSize: C.type.h1.size, fontWeight: '700', color: C.subStrong },
   });

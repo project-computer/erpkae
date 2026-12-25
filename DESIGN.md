@@ -5,7 +5,7 @@
 > Add a missing role here and in `packages/design-tokens` in the same change.
 > Do not introduce undocumented interface values.
 
-Updated: 2026-12-19
+Updated: 2026-12-25
 
 ## Direction
 
@@ -23,7 +23,7 @@ Six layers, owned in this order:
 
 1. **Foundation** — raw palette, type, space, radius, motion, layout (`packages/design-tokens/src/*`).
 2. **Semantic tokens** — intent roles for two themes (`semantic.ts`); every role exists in light and dark.
-3. **Components** — web classes in `apps/web/src/index.css`; native in `apps/mobile/components`.
+3. **Components** — web classes in `apps/web/src/shared/components/{ui,form,data-table}/styles.ts` and `apps/web/src/styles/index.css`; native in `apps/mobile/components`.
 4. **Patterns** — page header, queue + detail, confirm dialog, form dialog, data table / record cards.
 5. **Page templates** — overview, list, detail, create, approval.
 6. **Modules** — requisitions, inventory, budget (projects/warehouse/procurement/finance next).
@@ -42,8 +42,8 @@ Rules:
 | Platform | File | Naming |
 | --- | --- | --- |
 | shared | `packages/design-tokens/src/{primitives,semantic,themes,typography,spacing,motion}.ts` | `themes.light`, `themes.dark`, `palette.sage[900]` |
-| web | `apps/web/src/styles/tokens.generated.css` (generated) → `apps/web/src/index.css` (`@theme inline`) | `--color-ink`, `--radius-control`, utilities `bg-canvas`, `text-sub` |
-| mobile | `apps/mobile/theme.ts` (`useAppTheme`), `apps/mobile/styles.ts` (`useShared`) | `C.ink`, `C.radius.control` |
+| web | `apps/web/src/styles/tokens.generated.css` (generated) → `apps/web/src/styles/index.css` (`@theme inline`) | `--color-ink`, `--radius-control`, utilities `bg-canvas`, `text-sub` |
+| mobile | `apps/mobile/theme.ts` (`useAppTheme`), `apps/mobile/styles.ts` (`useShared`) | `C.ink`, `C.radius.control`, `C.type.body.size` |
 
 Commands: `pnpm tokens` regenerates the web CSS; `pnpm design:check` validates theme key parity, contrast, and that the generated CSS is current.
 
@@ -64,16 +64,16 @@ Seven sizes. Line heights are unitless and generous because Thai stacks vowels a
 
 | Role | Token | Size | Line height | Weight | Usage |
 | --- | --- | --- | --- | --- | --- |
-| hero figure | `--text-hero` | 34 | 1.15 | 700 | Remaining budget / big KPI |
-| display | `--text-display` | 28 | 1.3 | 600 | Page title |
-| h1 | `--text-h1` | 18 | 1.4 | 600 | Detail title, KPI value |
-| h2 | `--text-h2` | 15 | 1.4 | 600 | Panel titles, card titles |
-| body | `--text-body` | 14 | 1.55 | 400 | Main text |
-| small | `--text-small` | 13 | 1.5 | 400 | Secondary text, table data |
-| label | `--text-label` | 12 | 1.3 | 600 | Buttons, field labels, tabs |
-| caption | `--text-caption` | 12 | 1.45 | 400 | Metadata, timestamps, status |
+| hero figure | `--text-hero` | 38 | 1.15 | 700 | Remaining budget / big KPI |
+| display | `--text-display` | 32 | 1.3 | 600 | Page title |
+| h1 | `--text-h1` | 20 | 1.4 | 600 | Detail title, KPI value |
+| h2 | `--text-h2` | 17 | 1.4 | 600 | Panel titles, card titles |
+| body | `--text-body` | 16 | 1.55 | 400 | Main text |
+| small | `--text-small` | 14 | 1.5 | 400 | Secondary text, table data |
+| label | `--text-label` | 13 | 1.3 | 600 | Buttons, field labels, tabs |
+| caption | `--text-caption` | 13 | 1.45 | 400 | Metadata, timestamps, status |
 
-Nothing renders below 12px. Page titles use `text-wrap: balance`; paragraphs use `pretty`.
+Nothing renders below 13px. Page titles use `text-wrap: balance`; paragraphs use `pretty`.
 
 ## Color
 
@@ -186,7 +186,7 @@ Nested surfaces: outer radius = inner radius + padding when the inset is visible
 
 ## Icons
 
-- One inline SVG set (`components/Icon.tsx`): 16×16, 1.5px stroke, round caps/joins, `currentColor`, `aria-hidden`. Outline is the default; the active nav state is carried by color and fill.
+- One inline SVG set (`apps/web/src/shared/components/ui/Icon.tsx`): 16×16, 1.5px stroke, round caps/joins, `currentColor`, `aria-hidden`. Outline is the default; the active nav state is carried by color and fill. Theme modes use the same set: monitor (`system`), sun (`light`), moon (`dark`).
 - No icon font, no emoji, no icon tiles. Status marks remain typographic (● ✓ ✕ !) because they are part of the status vocabulary.
 - Arrow affordances use → in mono. Deliberate, documented choice.
 
@@ -195,8 +195,9 @@ Nested surfaces: outer radius = inner radius + padding when the inset is visible
 ### Application shell
 
 - Desktop (≥1024): 240px sidebar (brand, role-filtered nav, footer) + content. No topbar.
-- Sidebar footer: signed-in user (name + role) with a quiet logout, theme control (ระบบ/สว่าง/มืด), API state, demo note.
-- Mobile (<1024): 52px sticky header (brand, role label, theme cycle, logout) + content + 56px bottom nav (icon + label, safe-area padding).
+- Sidebar footer: signed-in user (name + role) with a quiet `ออก` text action on the name row; below it the icon-only theme control with a quiet `เปลี่ยนรหัสผ่าน` action; then one left-aligned meta line `● API state · ข้อมูลตัวอย่าง`. No bordered buttons in the footer, and the name row never shares space with more than one short action.
+- Theme control: three 28px icon buttons in a group — monitor = ตามระบบ, sun = สว่าง, moon = มืด. Inactive icons use secondary color; the selected mode gets a `surfaceMuted` fill and foreground icon, plus `aria-pressed`. Each button carries a Thai `aria-label` and `title` (ธีมตามระบบ / ธีมสว่าง / ธีมมืด). No visible text label.
+- Mobile (<1024): 52px sticky header (brand, role label, current-theme icon button that cycles ตามระบบ → สว่าง → มืด, logout) + content + 56px bottom nav (icon + label, safe-area padding). The theme button's `aria-label` names the current mode.
 - Navigation only lists destinations the signed-in role may open; there is no role switcher.
 - Active nav: `surfaceMuted` fill, foreground text, sage icon.
 
@@ -218,10 +219,12 @@ Visibility is enforced by the API, then mirrored in the UI:
 | Create requisition | ✓ | – | – | – |
 | Approve / reject | – | – | – | ✓ |
 | Issue stock | – | ✓ | – | – |
-| Add task / receive inventory | – | – | ✓ | – |
+| Receive inventory / add material (pending price) | – | ✓ | – | – |
+| Add task / create material with price / edit price | – | – | ✓ | – |
 | Update progress | ✓ | – | – | – |
 
 - Price and cost fields are omitted (rendered `–`) for engineer and warehouse; the server never sends them.
+- Materials added by warehouse start as "รอตั้งราคา" (`priced: false`) and cannot be requisitioned until office sets a unit price; price edits never change existing requisition snapshots.
 - A role without a page's permission does not see its nav item (inventory: warehouse/office/admin; budget: engineer/office/admin).
 - The warehouse sees stock but not task budgets; engineers see task budgets but not unit prices.
 
@@ -238,23 +241,33 @@ States: default, hover (hover-capable pointers only), pressed (interaction kit),
 
 ### Input / Select / Textarea
 
-Height 34 (44 and 16px text on mobile, preventing iOS zoom), padding 0 10, label above in label type, 1px border, surface fill, focus ring via `.ui-field`. Selects are `appearance: none` with an inline chevron.
+Height 34 (44 and 16px text on mobile, preventing iOS zoom), padding 0 10, label above in label type, 1px border, surface fill, focus ring via `.ui-field`.
+
+Select (`apps/web/src/shared/components/ui/Select.tsx`) is a select-only combobox, never the OS-rendered `<select>` menu: a trigger with the chosen value and inline chevron (rotates 180° when open) plus a top-layer listbox popover (`popover="auto"`). The panel matches the trigger width, anchors below with a 4px gap and flips above when space is short; surfaceElevated fill, hairline border, container radius, 4px padding, `--elev-pop` shadow, 240px max height. Options are 34px min height (44 on mobile) with control radius; active uses surfaceMuted; selected carries a sage check mark and 600 weight. Keyboard: Enter/Space/ArrowDown opens; arrows, Home/End move; Enter/Space selects; Esc closes only the listbox; Tab closes; typeahead jumps.
 
 ### Status indicator
 
-Inline-flex, 12px/600 label, 5px gap, 9px typographic mark. The mark carries the tone (warm/danger/success/neutral/info); the label stays foreground.
+Inline-flex, 13px/600 label, 5px gap, 9px typographic mark. The mark carries the tone (warm/danger/success/neutral/info); the label stays foreground.
 
 ### Tabs
 
-Horizontal tab row on a hairline, 36px tall, 12px/600 labels, count in mono. Active = foreground label + 2px foreground underline.
+Horizontal tab row on a hairline, 36px tall, 13px/600 labels, count in mono. Active = foreground label + 2px foreground underline.
 
 ### Meter
 
 4px track (`surfaceMuted`) with a `accent` fill; 3px in dense contexts. Over budget switches the fill to `destructive`. Always labeled with the adjacent percentage.
 
+### Summary band
+
+One surface per page lead: 12px radius, hairline border, 24px padding (20 on mobile). The lead figure (hero type, mono) and its meter sit on one side; the meter carries its percentage on an adjacent label row unless the lead figure already is that percentage. Up to three supporting figures sit on the other side, separated by vertical hairlines in one row at ≥1100; below that they flow into a responsive grid under a top hairline. A figure never repeats inside the band.
+
+### Panel
+
+Surface container: `surface` fill, 1px hairline border, 10px radius. Header 20px top / 8px bottom with 24px inline padding and no rule beneath; body 24px inline / 24px bottom. Table panels and record-card lists align their first content column on the same 24px keyline as the header. Lists use hairline separators between rows only. Sub-sections inside a panel use spacing and one hairline, never a nested card.
+
 ### Queue row
 
-Full-width button, 12px 18px padding, hairline separator. Selected = `surfaceRaised` + 2px sage inset rail. Hover only on hover-capable pointers.
+Full-width button, 14px 24px padding, hairline separator. Two lines: item name with its value at the trailing edge (roles that see price); task name and quantity with the status indicator at the trailing edge. Selected = `surfaceRaised` + 2px sage inset rail. Hover only on hover-capable pointers. Submission time lives in the detail pane, not the queue row.
 
 ### Workflow stepper
 
@@ -270,19 +283,19 @@ Transient confirmation after a mutation ("อนุมัติใบเบิ�
 
 ### Data table
 
-Header in label type (muted, 500), 10px vertical cell padding, hairline rows, numeric columns right-aligned with tabular numerals. Below 768 the same records render as stacked record cards, never a squeezed table.
+Header in label type (muted, 500), 10px vertical cell padding (12px in body rows), hairline rows, numeric columns right-aligned with tabular numerals. First and last columns inset 24px so table edges share the panel-header keyline. Below 768 the same records render as stacked record cards (24px side padding), never a squeezed table.
 
 ### Empty / loading / error
 
 - Loading: skeletons that mirror the layout (queue lines, table lines), never a spinner-only page.
-- Empty: a short title, optional one-line text, no illustration.
+- Empty: a short left-aligned title in secondary text, optional one-line caption, no illustration; it sits in the panel body like a first row.
 - Error: inline alert with mark, message and a retry action; a failed load is never shown as an empty list.
 
 ## Patterns
 
-- **Overview:** page header → summary band (one figure, meter, KPI cells) → pending actions + low stock → recent records.
-- **List:** page header with the primary action → panel with search + status tabs → queue → detail pane. 380px queue + flexible detail on desktop; one column below 1100; on mobile the selected record becomes a full screen with a back action.
-- **Detail:** identity + status → workflow steps → metadata grid → role actions → context cards (stock, task budget).
+- **Overview:** page header → summary band (one lead figure, meter, up to three supporting facts) → pending actions + low stock → recent records.
+- **List:** page header with the primary action → queue panel (header with search, status tabs on one hairline) → queue → detail pane. 380px queue + flexible detail on desktop; one column below 1100; on mobile the selected record becomes a full screen with a back action.
+- **Detail:** identity + status → workflow steps → metadata grid → role actions → context facts (stock, task budget) below one hairline in two columns, never nested cards. A role with no action on a record gets no placeholder sentence.
 - **Create:** dialog (full-screen on mobile) with grouped fields, live cost preview, over-budget and stock warnings, then submit.
 - **Approval:** confirm dialog with financial impact and explicit next state.
 
@@ -292,6 +305,7 @@ Header in label type (muted, 500), 10px vertical cell padding, hairline rows, nu
 - Shell: sidebar 240 (collapsed variant 64 documented), mobile header 52, page padding 32/16.
 - Below 1024: sidebar becomes bottom navigation (4 destinations), page bottom padding 88.
 - Split view: queue 380 + flexible detail; collapses to one column below 1100.
+- Summary band: one row at ≥1100; stacked below with supporting facts in a responsive grid.
 
 ## Motion
 
@@ -304,7 +318,7 @@ Header in label type (muted, 500), 10px vertical cell padding, hairline rows, nu
 | enter | `--motion-enter` | 180ms |
 | standard | `--motion-ease-standard` | cubic-bezier(0.2, 0, 0, 1) |
 
-Kit: `interaction-kit.css` + `interaction-kit.js` vendored in `apps/web/src/ui/`, tokens mapped in `index.css`.
+Kit: `interaction-kit.css` + `interaction-kit.js` vendored in `apps/web/src/shared/lib/`, tokens mapped in `apps/web/src/styles/index.css`.
 Press: compress (≈4px perimeter), bloom from the touch point, spring release. Detail pane: 180ms fade + 4px slide. Toast: 220ms rise. Dialog: origin-aware pop. Reduced motion: crossfade/instant only; feedback (color, opacity) is kept.
 
 ## Voice and copy
@@ -331,5 +345,6 @@ Press: compress (≈4px perimeter), bloom from the touch point, spring release. 
 
 - AI gradients, glow, glass, neon-on-black, hero metrics stacked as marketing, icon tiles, emoji icons, eyebrows/tracked-caps labels above headings.
 - Long explanatory paragraphs inside cards.
+- Nested cards inside a panel for sub-sections; use a hairline and spacing instead.
 - Unmarked demo data presented as real: seed project/items are sample content, noted in README and marked `data-sample` in code.
 - Synthetic bold (weights above 700), shadows on non-floating surfaces, raw hex in feature code, a status conveyed only by color.

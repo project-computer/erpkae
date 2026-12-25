@@ -49,6 +49,7 @@ interface ErpState {
   bumpProgress: (taskId: string, delta: number) => void;
   addTask: (name: string, budget: number, days?: number) => void;
   addItem: (name: string, unit: string, stock: number, price: number) => void;
+  receiveStock: (itemId: string, qty: number) => boolean;
 }
 
 export const useErpStore = create<ErpState>((set, get) => ({
@@ -86,7 +87,7 @@ export const useErpStore = create<ErpState>((set, get) => ({
     const { tasks, inventory, reqs } = get();
     const task = tasks.find((t) => t.id === taskId);
     const item = inventory.find((i) => i.id === itemId);
-    if (!task || !item || qty <= 0 || qty > item.stock) return 'invalid';
+    if (!task || !item || item.price <= 0 || qty <= 0 || qty > item.stock) return 'invalid';
 
     const totalCost = qty * item.price;
     const isOver = task.actualCost + totalCost > task.budget;
@@ -150,4 +151,14 @@ export const useErpStore = create<ErpState>((set, get) => ({
     set((state) => ({
       inventory: [{ id: `i_${Date.now()}`, name, unit, stock, price }, ...state.inventory],
     })),
+
+  receiveStock: (itemId, qty) => {
+    const { inventory } = get();
+    const item = inventory.find((i) => i.id === itemId);
+    if (!item || !Number.isInteger(qty) || qty <= 0) return false;
+    set({
+      inventory: inventory.map((i) => (i.id === itemId ? { ...i, stock: i.stock + qty } : i)),
+    });
+    return true;
+  },
 }));

@@ -82,5 +82,5 @@ const makeStyles = (C: AppTheme) =>
       borderRadius: C.radius.control,
       marginLeft: 10,
     },
-    plusTxt: { fontSize: 11, fontWeight: '700', color: C.accentStrong },
+    plusTxt: { fontSize: C.type.label.size, fontWeight: '700', color: C.accentStrong },
   });

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { typography } from '@erpkae/design-tokens';
 import { useAppTheme } from '../theme';
 
 interface Props {
@@ -47,15 +48,15 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', flex: 1 },
   pct: {
     position: 'absolute',
-    fontSize: 15,
+    fontSize: typography.scale.h2.size,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   val: {
-    fontSize: 14,
+    fontSize: typography.scale.small.size,
     fontWeight: '700',
     marginTop: 8,
     fontVariant: ['tabular-nums'],
   },
-  lbl: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6, marginTop: 2 },
+  lbl: { fontSize: typography.scale.label.size, fontWeight: '700', letterSpacing: 0.6, marginTop: 2 },
 });

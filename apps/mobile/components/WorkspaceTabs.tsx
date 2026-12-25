@@ -58,7 +58,7 @@ export function WorkspaceTabs({ title, account, children }: Props) {
           },
           tabBarActiveTintColor: C.accentStrong,
           tabBarInactiveTintColor: C.subStrong,
-          tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+          tabBarLabelStyle: { fontSize: C.type.label.size, fontWeight: '700' },
         }}
       >
         {children}
@@ -78,7 +78,7 @@ const makeStyles = (C: AppTheme) =>
       paddingHorizontal: 16,
       paddingVertical: 10,
     },
-    title: { flexShrink: 1, fontSize: 20, fontWeight: '700', color: C.ink },
+    title: { flexShrink: 1, fontSize: C.type.h1.size, fontWeight: '700', color: C.ink },
     pills: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     switchPill: {
       backgroundColor: C.muted,
@@ -86,5 +86,5 @@ const makeStyles = (C: AppTheme) =>
       paddingVertical: 6,
       borderRadius: C.radius.pill,
     },
-    switchTxt: { fontSize: 11, fontWeight: '700', color: C.ink },
+    switchTxt: { fontSize: C.type.label.size, fontWeight: '700', color: C.ink },
   });

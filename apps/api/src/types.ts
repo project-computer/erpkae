@@ -12,8 +12,12 @@ export type ReqStatus = 'pending_admin' | 'pending_warehouse' | 'approved' | 're
 export interface Task {
   id: string;
   name: string;
-  budget: number;
-  actualCost: number;
+  /** Only returned to roles allowed to see cost; null otherwise. */
+  budget: number | null;
+  /** Only returned to roles allowed to see cost; null otherwise. */
+  actualCost: number | null;
+  /** Budget minus actual cost; returned to every role. */
+  remainingBudget: number;
   progress: number;
   durationDays: number;
 }
@@ -31,7 +35,10 @@ export interface InventoryItem {
   name: string;
   unit: string;
   stock: number;
-  unitPrice: number;
+  /** null when the item has no price yet (or the caller may not see prices). */
+  unitPrice: number | null;
+  /** False until office sets a unit price; unpriced items cannot be requisitioned. */
+  priced: boolean;
 }
 
 export interface Requisition {
@@ -43,8 +50,10 @@ export interface Requisition {
   itemName: string;
   unit: string;
   qty: number;
-  snapshotPrice: number;
-  totalCost: number;
+  /** Only returned to roles allowed to see cost; null otherwise. */
+  snapshotPrice: number | null;
+  /** Only returned to roles allowed to see cost; null otherwise. */
+  totalCost: number | null;
   status: ReqStatus;
   createdAt: string;
 }

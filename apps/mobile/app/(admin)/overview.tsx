@@ -98,7 +98,7 @@ const makeStyles = (C: AppTheme) =>
       marginBottom: 12,
     },
     big: {
-      fontSize: 34,
+      fontSize: C.type.hero.size,
       fontWeight: '700',
       color: C.ink,
       marginTop: 4,

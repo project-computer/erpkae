@@ -81,7 +81,7 @@ const makeStyles = (C: AppTheme) =>
       borderBottomWidth: 1,
       borderBottomColor: C.border,
     },
-    headTxt: { fontSize: 10, fontWeight: '700', color: C.subStrong, letterSpacing: 0.6 },
+    headTxt: { fontSize: C.type.label.size, fontWeight: '700', color: C.subStrong },
     tableRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -93,7 +93,7 @@ const makeStyles = (C: AppTheme) =>
     cellNum: {
       flex: 1,
       textAlign: 'right',
-      fontSize: 12,
+      fontSize: C.type.caption.size,
       color: C.ink,
       fontVariant: ['tabular-nums'],
     },
@@ -105,6 +105,6 @@ const makeStyles = (C: AppTheme) =>
       alignItems: 'baseline',
       paddingTop: 14,
     },
-    totalLabel: { fontSize: 13, fontWeight: '700', color: C.subStrong },
-    totalVal: { fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+    totalLabel: { fontSize: C.type.small.size, fontWeight: '700', color: C.subStrong },
+    totalVal: { fontSize: C.type.h1.size, fontWeight: '700', fontVariant: ['tabular-nums'] },
   });

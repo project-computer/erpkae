@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
-import { radius, themes, type SemanticTheme, type ThemeMode } from '@erpkae/design-tokens';
+import { radius, themes, typography, type SemanticTheme, type ThemeMode } from '@erpkae/design-tokens';
 import { useErpStore } from './store/useErpStore';
 
 export type ThemeName = 'light' | 'dark';
@@ -36,6 +36,7 @@ export interface AppTheme {
   infoSoft: string;
   overlay: string;
   radius: typeof radius;
+  type: typeof typography.scale;
 }
 
 export function buildTheme(name: ThemeName): AppTheme {
@@ -66,6 +67,7 @@ export function buildTheme(name: ThemeName): AppTheme {
     infoSoft: t.infoSoft,
     overlay: t.overlay,
     radius,
+    type: typography.scale,
   };
 }
 

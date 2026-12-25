@@ -76,6 +76,8 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 `);
 
+const seedDemoUsers = process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO_USERS === 'true';
+
 function seedUsers() {
   const row = db.query('SELECT COUNT(*) AS count FROM users').get() as { count: number };
   if (row.count > 0) return;
@@ -83,13 +85,33 @@ function seedUsers() {
   const insert = db.query(
     'INSERT INTO users (id, username, name, role, password_hash) VALUES (?, ?, ?, ?, ?)'
   );
-  const seed = db.transaction(() => {
-    insert.run('u_engineer', 'somchai', 'สมชาย กิตติพงษ์', 'engineer', hashPassword('demo1234'));
-    insert.run('u_warehouse', 'niran', 'นิรันดร์ พงษ์ไทย', 'warehouse', hashPassword('demo1234'));
-    insert.run('u_office', 'ploy', 'พลอย ศรีสมุทร', 'office', hashPassword('demo1234'));
-    insert.run('u_admin', 'krit', 'กฤษณ์ ธนวัฒน์', 'admin', hashPassword('demo1234'));
-  });
-  seed();
+
+  if (seedDemoUsers) {
+    const seed = db.transaction(() => {
+      insert.run('u_engineer', 'somchai', 'สมชาย กิตติพงษ์', 'engineer', hashPassword('demo1234'));
+      insert.run('u_warehouse', 'niran', 'นิรันดร์ พงษ์ไทย', 'warehouse', hashPassword('demo1234'));
+      insert.run('u_office', 'ploy', 'พลอย ศรีสมุทร', 'office', hashPassword('demo1234'));
+      insert.run('u_admin', 'krit', 'กฤษณ์ ธนวัฒน์', 'admin', hashPassword('demo1234'));
+    });
+    seed();
+    return;
+  }
+
+  // Production (or SEED_DEMO_USERS unset): never seed known demo credentials.
+  const username = process.env.ADMIN_USERNAME?.trim();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!username || !password) {
+    console.warn(
+      '[db] No users exist. Set ADMIN_USERNAME and ADMIN_PASSWORD to create the first admin account.'
+    );
+    return;
+  }
+  if (password.length < 8) {
+    throw new Error('ADMIN_PASSWORD must be at least 8 characters long');
+  }
+  const name = process.env.ADMIN_NAME?.trim() || 'Administrator';
+  insert.run('u_admin', username, name, 'admin', hashPassword(password));
+  console.log(`[db] Created initial admin account "${username}"`);
 }
 
 seedUsers();

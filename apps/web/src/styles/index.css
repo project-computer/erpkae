@@ -1,0 +1,171 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   ERPKAE Web Console · Tailwind v4 entry
+   Component styling lives in JSX as Tailwind utilities (shared recipes in
+   src/shared/components/{ui,form,data-table}/styles.ts). This file only keeps
+   the token bridge, runtime theme variables, global base rules, keyframes and
+   the reduced-motion fallback.
+   Tokens: styles/tokens.generated.css (generated from packages/design-tokens).
+   Motion kit: shared/lib/interaction-kit.css. See DESIGN.md before changing values.
+   ───────────────────────────────────────────────────────────────────────────── */
+@import './tokens.generated.css';
+@import 'tailwindcss';
+
+@theme inline {
+  /* semantic color roles → utilities (bg-canvas, text-ink, border-line, …) */
+  --color-canvas: var(--background);
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-muted: var(--surface-muted);
+  --color-elevated: var(--surface-elevated);
+  --color-ink: var(--foreground);
+  --color-sub: var(--muted-foreground);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-sage: var(--accent);
+  --color-sage-strong: var(--success);
+  --color-positive: var(--positive);
+  --color-on-positive: var(--positive-foreground);
+  --color-warm: var(--warning);
+  --color-warm-soft: var(--warning-soft);
+  --color-danger: var(--destructive);
+  --color-danger-soft: var(--destructive-soft);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-action: var(--primary);
+  --color-on-action: var(--primary-foreground);
+
+  /* type roles → text-hero, text-display, text-body, … */
+  --font-sans: var(--ff-sans);
+  --font-mono: var(--ff-mono);
+
+  --text-hero: var(--type-hero);
+  --text-hero--line-height: var(--leading-hero);
+  --text-hero--font-weight: var(--weight-hero);
+  --text-hero--letter-spacing: var(--tracking-hero);
+  --text-display: var(--type-display);
+  --text-display--line-height: var(--leading-display);
+  --text-display--font-weight: var(--weight-display);
+  --text-display--letter-spacing: var(--tracking-display);
+  --text-h1: var(--type-h1);
+  --text-h1--line-height: var(--leading-h1);
+  --text-h1--font-weight: var(--weight-h1);
+  --text-h1--letter-spacing: var(--tracking-h1);
+  --text-h2: var(--type-h2);
+  --text-h2--line-height: var(--leading-h2);
+  --text-h2--font-weight: var(--weight-h2);
+  --text-h2--letter-spacing: var(--tracking-h2);
+  --text-body: var(--type-body);
+  --text-body--line-height: var(--leading-body);
+  --text-body--font-weight: var(--weight-body);
+  --text-body--letter-spacing: var(--tracking-body);
+  --text-small: var(--type-small);
+  --text-small--line-height: var(--leading-small);
+  --text-small--font-weight: var(--weight-small);
+  --text-small--letter-spacing: var(--tracking-small);
+  --text-label: var(--type-label);
+  --text-label--line-height: var(--leading-label);
+  --text-label--font-weight: var(--weight-label);
+  --text-label--letter-spacing: var(--tracking-label);
+  --text-caption: var(--type-caption);
+  --text-caption--line-height: var(--leading-caption);
+  --text-caption--font-weight: var(--weight-caption);
+  --text-caption--letter-spacing: var(--tracking-caption);
+
+  /* radii */
+  --radius-control: var(--r-control);
+  --radius-container: var(--r-container);
+  --radius-hero: var(--r-hero);
+  --radius-dialog: var(--r-dialog);
+  --radius-pill: var(--r-pill);
+
+  /* elevation */
+  --shadow-pop: var(--elev-pop);
+
+  /* motion */
+  --ease-standard: var(--motion-ease-standard);
+  --ease-color: var(--motion-ease-color);
+}
+
+@theme {
+  /* layout breakpoints matching DESIGN.md (max-* variants apply below these widths) */
+  --breakpoint-mobile: 769px;
+  --breakpoint-split: 1101px;
+
+  /* motion */
+  --animate-skeleton: skeleton-pulse 1.6s ease-in-out infinite;
+  --animate-detail: detail-in var(--motion-enter) var(--motion-ease-standard);
+  --animate-toast: toast-in 220ms var(--motion-ease-standard);
+
+  @keyframes skeleton-pulse {
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @keyframes detail-in {
+    from {
+      opacity: 0;
+      transform: translateX(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+:root {
+  --elev-pop: 0 16px 40px rgb(20 22 15 / 0.14), 0 2px 8px rgb(20 22 15 / 0.08);
+
+  /* interaction kit → design roles */
+  --ui-focus-ring: var(--focus-ring);
+  --ui-highlight: rgb(255 255 255 / 0.2);
+  --ui-highlight-on-light: rgb(34 36 21 / 0.1);
+  --ui-hover: var(--motion-hover);
+  --ui-focus: var(--motion-focus);
+  --ui-state: var(--motion-state);
+  --ui-press-down: var(--motion-press-down);
+  --ui-release: var(--motion-release);
+  --ui-ease-out: var(--motion-ease-standard);
+}
+
+html[data-theme='dark'] {
+  --elev-pop: 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
+  --ui-highlight: rgb(255 255 255 / 0.16);
+  --ui-highlight-on-light: rgb(0 0 0 / 0.16);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-body text-ink antialiased;
+  }
+  /* sticky chrome never covers the element being focused */
+  main :focus-visible {
+    scroll-margin-block: calc(var(--topbar-h) + 12px) 96px;
+  }
+  ::selection {
+    background: var(--success-soft);
+    color: var(--foreground);
+  }
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
