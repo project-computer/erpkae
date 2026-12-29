@@ -48,7 +48,26 @@ describe('HTTP layer', () => {
       expect(response.headers.get('x-frame-options')).toBe('DENY');
       expect(response.headers.get('referrer-policy')).toBe('no-referrer');
       expect(response.headers.get('permissions-policy')).toContain('camera=()');
+      expect(response.headers.get('content-security-policy')).toBe(
+        "default-src 'none'; frame-ancestors 'none'"
+      );
+      expect(response.headers.get('x-permitted-cross-domain-policies')).toBe('none');
     }
+  });
+
+  test('oversized request bodies are refused with a JSON 413', async () => {
+    const big = JSON.stringify({ username: 'krit', password: 'x'.repeat(70_000) });
+    const response = await app.handle(
+      new Request(`${ORIGIN}${LOGIN}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': String(Buffer.byteLength(big)) },
+        body: big,
+      })
+    );
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ message: 'ข้อมูลมีขนาดใหญ่เกินไป' });
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('x-request-id')).toMatch(UUID);
   });
 
   test('invalid input is a 422 that says nothing about the schema', async () => {

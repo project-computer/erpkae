@@ -7,12 +7,12 @@
 # Only one container replicates the database (the api service). One-off containers
 # (migrations, create-user, backup, restore) override the entrypoint.
 
-ARG BUN_VERSION=1.4.1
+ARG BUN_VERSION=1.5.0
 ARG LITESTREAM_VERSION=0.5.21
 
 # --- 1. Production node_modules from the pnpm lockfile -------------------------
 FROM node:24-bookworm-slim AS deps
-RUN npm install -g pnpm@12.0.0
+RUN npm install -g pnpm@12.31.0
 WORKDIR /repo
 # The workspace manifests must be present so pnpm can verify the frozen lockfile.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./

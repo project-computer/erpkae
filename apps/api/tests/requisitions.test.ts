@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { db } from '../src/db';
 import { createApp, type App } from '../src/app';
 import type { AuditPage, Requisition } from '../src/types';
-import { client, DEMO, PASSWORD, resetDatabase } from './helpers';
+import { client, DEMO, resetDatabase } from './helpers';
 
 const CREATE = '/api/requisitions';
 
@@ -96,6 +96,17 @@ describe('creating a requisition', () => {
     const response = await engineer.call('POST', CREATE, { ...foundationRequest(1), itemId: 'i9' });
     expect(response.status).toBe(409);
     expect(response.body).toEqual({ message: 'วัสดุนี้ยังไม่กำหนดราคา' });
+  });
+
+  test('a line total beyond exact integer range is refused instead of overflowing', async () => {
+    // Largest allowed unit price (1e14 satang) times 1000 would be 1e17: outside Number.MAX_SAFE_INTEGER.
+    db.query("UPDATE inventory_items SET unit_price_satang = 100000000000000, stock = 5000 WHERE id = 'i1'").run();
+    const engineer = await as(app, DEMO.engineer);
+    const response = await engineer.call('POST', CREATE, foundationRequest(1000));
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ message: 'มูลค่ารวมของใบเบิกเกินขีดจำกัดที่ระบบรองรับ' });
+    expect(db.query('SELECT COUNT(*) AS count FROM requisitions').get()).toEqual({ count: 1 });
   });
 
   test('more than the stock on hand is refused, and nothing is reserved', async () => {

@@ -43,6 +43,12 @@ describe('signing in', () => {
     try {
       const response = await client(app).login(DEMO.admin);
       expect(response.headers.get('set-cookie')).toContain('; Secure');
+
+      // Clearing the cookie carries the same attributes, so browsers accept the replacement.
+      const cleared = await client(app).call('POST', '/api/auth/logout');
+      expect(cleared.headers.get('set-cookie')).toBe(
+        'erp_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure'
+      );
     } finally {
       process.env.NODE_ENV = 'test';
     }
@@ -165,6 +171,30 @@ describe('changing the password', () => {
     expect((await change(api, PASSWORD, 'short')).status).toBe(422);
   });
 
+  test('repeated wrong current passwords are throttled per account', async () => {
+    let clock = 1_700_000_000_000;
+    const throttled = createApp({ now: () => clock });
+    const api = client(throttled);
+    await api.login(DEMO.engineer);
+
+    for (let i = 0; i < 5; i++) {
+      expect((await change(api, 'not-the-password', 'a-new-password')).status).toBe(400);
+    }
+    const blocked = await change(api, PASSWORD, 'a-new-password');
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get('retry-after')).toBe(String(WINDOW_SECONDS));
+    // The blocked attempt did not change the password.
+    expect((await client(throttled).call('POST', LOGIN, { username: DEMO.engineer, password: PASSWORD })).status).toBe(200);
+
+    // The limit is per account: another signed-in user can still change their password.
+    const other = client(throttled);
+    await other.login(DEMO.office);
+    expect((await change(other, 'not-the-password', 'a-new-password')).status).toBe(400);
+
+    clock += WINDOW_SECONDS * 1000 + 1000;
+    expect((await change(api, PASSWORD, 'a-new-password')).status).toBe(200);
+  });
+
   test('signs out every other session and keeps the current one', async () => {
     const phone = client(app);
     await phone.login(DEMO.engineer);
@@ -192,7 +222,9 @@ describe('login throttling', () => {
   beforeEach(() => {
     resetDatabase();
     clock = 1_700_000_000_000;
-    app = createApp({ now: () => clock });
+    // Production runs behind Cloudflare Tunnel with TRUST_PROXY=true; these tests exercise
+    // per-visitor limits through the forwarded headers that the tunnel sets.
+    app = createApp({ now: () => clock, trustProxy: true });
   });
 
   const fail = (username: string, headers: Record<string, string> = IP) =>
@@ -247,6 +279,21 @@ describe('login throttling', () => {
 
     expect((await fail(DEMO.admin, headers)).status).toBe(429);
     expect((await fail(DEMO.admin, IP)).status).toBe(401);
+  });
+
+  test('forwarded client-IP headers are ignored unless TRUST_PROXY is enabled', async () => {
+    // Without trustProxy, every request shares the socket address, so rotating spoofed headers
+    // cannot create fresh rate-limit buckets.
+    const direct = createApp({ now: () => clock });
+    for (let i = 0; i < 10; i++) {
+      const spoofed = { 'cf-connecting-ip': `198.51.100.${i}`, 'x-forwarded-for': `203.0.113.${i}` };
+      expect((await client(direct, spoofed).call('POST', LOGIN, { username: DEMO.admin, password: 'wrong-password' })).status).toBe(401);
+    }
+    const blocked = await client(direct, { 'cf-connecting-ip': '192.0.2.99' }).call('POST', LOGIN, {
+      username: DEMO.admin,
+      password: PASSWORD,
+    });
+    expect(blocked.status).toBe(429);
   });
 
   test('a blocked attempt does not extend the block', async () => {

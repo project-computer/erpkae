@@ -32,6 +32,8 @@ x-api-job: &api-job
   volumes:
     - erpkae-data:/data
   mem_limit: 512m
+  cap_drop:
+    - ALL
   security_opt:
     - no-new-privileges:true
   logging: *logging
@@ -48,6 +50,9 @@ services:
       HOST: 0.0.0.0
       DATABASE_PATH: /data/erpkae.db
       LITESTREAM_CONFIG: /etc/litestream.yml
+      # Only cloudflared can reach this container (no published port); trust its client-IP headers
+      # so login throttling counts real visitors instead of the tunnel container.
+      TRUST_PROXY: "true"
     expose:
       - "3000"
     volumes:
@@ -79,6 +84,8 @@ services:
       api:
         condition: service_healthy
     mem_limit: 128m
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     logging: *logging

@@ -5,9 +5,16 @@ packages:
 allowBuilds:
   esbuild: true
 
-# Patched transitive versions for mobile-only audit findings (domutils/css-what via
-# react-native-svg > css-select, minimatch via expo > @expo/fingerprint).
+# Patched transitive versions for audit findings: domutils/css-what via react-native-svg >
+# css-select, minimatch via expo > @expo/fingerprint, node-forge via expo > @expo/cli.
 overrides:
   css-select@5.2.2>domutils: ^4.1.2
   css-select@5.2.2>css-what: ^8.1.0
   '@expo/fingerprint>minimatch': ^11.0.8
+  # Expo CLI / code-signing-certificates allow ^1.4.0; 1.5+ fixes certificate verification advisories.
+  node-forge: ^1.6.0
+
+# pnpm 12.31's release-age gate holds back very recent versions; node-forge 1.6.0 is the
+# patched release and is safe to admit explicitly.
+minimumReleaseAgeExclude:
+  - node-forge@1.6.0

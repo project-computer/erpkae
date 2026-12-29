@@ -1,0 +1,58 @@
+version: 2
+updates:
+  # pnpm workspace (root + apps/* + packages/*) — lockfile lives at the repository root.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      npm-minor-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      # Expo SDK pins these exact/tilde versions; upgrade them together with the SDK (expo install --fix).
+      - dependency-name: expo
+        update-types: ['version-update:semver-major']
+      - dependency-name: react-native
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: react-native-web
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci(deps)
+    groups:
+      github-actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directory: /apps/api
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build(deps)
+    ignore:
+      # Runtime majors (Node LTS, Debian stable, Bun) are upgraded deliberately with CI + Docker verification.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      - dependency-name: debian
+        update-types: ['version-update:semver-major']
+      - dependency-name: oven/bun
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build(deps)

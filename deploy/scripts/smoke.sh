@@ -134,6 +134,8 @@ if [ -n "$web" ]; then
   expect_header x-frame-options 'DENY' "missing from web"
   expect_header referrer-policy '.' "missing from web"
   expect_header permissions-policy '.' "missing from web"
+  expect_header content-security-policy "default-src 'self'" "missing from web"
+  expect_header content-security-policy "frame-ancestors 'none'" "missing from web"
   case "$web" in
     https://*) expect_header strict-transport-security 'max-age=[0-9]+' "missing from web" ;;
   esac

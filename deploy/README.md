@@ -9,7 +9,7 @@ architecture and the reasoning.
 
 | Path | Purpose |
 | --- | --- |
-| `apps/api/Dockerfile` | API image: production dependencies, pinned Bun `1.4.1`, pinned Litestream `0.5.21`, non-root `bun` user. Built from the repo root. |
+| `apps/api/Dockerfile` | API image: production dependencies (pnpm `12.31.0`), pinned Bun `1.5.0`, pinned Litestream `0.5.21`, non-root `bun` user. Built from the repo root. |
 | `apps/api/docker-entrypoint.sh` | Starts `litestream replicate -exec "bun src/index.ts"`. On a fresh volume Litestream restores the latest replica before the API opens the database. |
 | `apps/api/litestream.yml` | Litestream config: S3/R2 replica, ~1 s sync, 30-day snapshot retention, optional heartbeat, restore-if-db-not-exists. Only the `api` container runs this. |
 | `apps/api/scripts/verify-db.ts` | `bun run db:verify <file>`: integrity check, foreign keys, schema migrations, row counts. |
@@ -77,8 +77,9 @@ plugin is available). Do not use Watchtower or floating `latest` tags in product
    container needs.
 3. **Web on Pages** (see `docs/production-plan.md` §4.3): root `/`, install `pnpm install --frozen-lockfile`,
    build `pnpm --filter @erpkae/web build`, output `apps/web/dist`, env
-   `VITE_API_BASE_URL=https://api.<domain>/api`, custom domain `app.<domain>`. `_redirects` and
-   `_headers` are in `apps/web/public/`.
+   `VITE_API_BASE_URL=https://api.<domain>/api`, custom domain `app.<domain>`. `_redirects` is in
+   `apps/web/public/`; `_headers` (including the Content-Security-Policy with `connect-src` pinned to
+   the `VITE_API_BASE_URL` origin) is generated into `apps/web/dist` by `apps/web/vite.config.ts`.
 4. **Uptime / dead-man monitors** (outside this repo): external HTTPS check on
    `https://api.<domain>/health` and `https://app.<domain>/`; a healthchecks.io-style ping URL for
    Litestream (`LITESTREAM_HEARTBEAT_URL`, pinged every 5 minutes) and for the daily backup

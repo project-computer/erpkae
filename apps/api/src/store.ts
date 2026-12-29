@@ -23,12 +23,18 @@ const MAX_REQ_LIMIT = 200;
 
 export class ApiError extends Error {
   status: number;
+  /** Stable machine-readable reason for callers inside the server (never sent to clients). */
+  code?: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
+
+/** Upper bound for a single stock level; keeps quantities inside exact integer range. */
+export const MAX_STOCK = 1_000_000_000;
 
 interface ProjectRow {
   id: string;
@@ -255,7 +261,7 @@ export async function changePassword(
   if (!row) throw new ApiError(401, 'กรุณาเข้าสู่ระบบ');
   // 400, not 401: a mistyped current password must not look like an expired session to the client.
   if (!(await verifyPassword(currentPassword, row.password_hash))) {
-    throw new ApiError(400, 'รหัสผ่านปัจจุบันไม่ถูกต้อง');
+    throw new ApiError(400, 'รหัสผ่านปัจจุบันไม่ถูกต้อง', 'INVALID_CURRENT_PASSWORD');
   }
   if (currentPassword === newPassword) {
     throw new ApiError(400, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม');
@@ -537,8 +543,12 @@ export function createRequisition(
     )
     .get(input.taskId) as { reserved: number };
 
-  // Both sides are integer satang, so the comparison is exact.
+  // Both sides are integer satang, so the comparison is exact once the product is known to be
+  // inside the safe integer range (qty and unit price are each bounded by the request schema).
   const totalCostSatang = input.qty * item.unit_price_satang;
+  if (!Number.isSafeInteger(totalCostSatang)) {
+    throw new ApiError(400, 'มูลค่ารวมของใบเบิกเกินขีดจำกัดที่ระบบรองรับ');
+  }
   const isOverBudget =
     task.actual_cost_satang + outstanding.reserved + totalCostSatang > task.budget_satang;
   const id = `r_${crypto.randomUUID()}`;
@@ -727,6 +737,9 @@ export function receiveInventory(id: string, qty: number, actor: AuthUser): Inve
   const item = db.query('SELECT * FROM inventory_items WHERE id = ?').get(id) as InventoryRow | null;
   if (!item) throw new ApiError(404, 'ไม่พบวัสดุ');
   if (qty <= 0) throw new ApiError(400, 'จำนวนรับเข้าต้องมากกว่า 0');
+  if (item.stock + qty > MAX_STOCK) {
+    throw new ApiError(400, `จำนวนสต็อกต้องไม่เกิน ${MAX_STOCK}`);
+  }
 
   const receive = db.transaction(() => {
     db.query('UPDATE inventory_items SET stock = stock + ? WHERE id = ?').run(qty, id);

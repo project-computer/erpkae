@@ -1,6 +1,6 @@
 import { expect } from 'bun:test';
 import { db, seedDemoData, seedUsers } from '../src/db';
-import { createApp, type App } from '../src/app';
+import type { App } from '../src/app';
 import type { Role } from '../src/types';
 
 /** Elysia parses the URL quickly and needs a realistic host; `http://x` would not route. */
