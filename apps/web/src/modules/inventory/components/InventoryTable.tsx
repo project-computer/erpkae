@@ -66,7 +66,7 @@ function PriceCell({ item, canSeePrice }: { item: InventoryItem; canSeePrice: bo
       </span>
     );
   }
-  return <>{canSeePrice ? moneyOrDash(item.unitPrice) : 'ตั้งราคาแล้ว'}</>;
+  return <>{canSeePrice ? moneyOrDash(item.unitPriceSatang) : 'ตั้งราคาแล้ว'}</>;
 }
 
 type ActionsProps = {
@@ -185,7 +185,7 @@ export function InventoryTable({
                     </td>
                     {canSeePrice && (
                       <td className={`${TD} ${NUM} ${MONO}`}>
-                        {moneyOrDash(item.unitPrice === null ? null : item.stock * item.unitPrice)}
+                        {moneyOrDash(item.unitPriceSatang === null ? null : item.stock * item.unitPriceSatang)}
                       </td>
                     )}
                     {hasActions && (
@@ -239,7 +239,7 @@ export function InventoryTable({
                   <div className={DATA_CARD_ROW}>
                     <span>มูลค่า</span>
                     <span className={`${MONO} text-ink`}>
-                      {moneyOrDash(item.unitPrice === null ? null : item.stock * item.unitPrice)}
+                      {moneyOrDash(item.unitPriceSatang === null ? null : item.stock * item.unitPriceSatang)}
                     </span>
                   </div>
                 )}

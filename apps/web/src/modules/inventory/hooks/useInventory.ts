@@ -28,8 +28,8 @@ export function useReceiveInventory() {
 export function useSetInventoryPrice() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, unitPrice }: { id: string; unitPrice: number }) =>
-      inventoryApi.setPrice(id, unitPrice),
+    mutationFn: ({ id, unitPriceSatang }: { id: string; unitPriceSatang: number }) =>
+      inventoryApi.setPrice(id, unitPriceSatang),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: inventoryKeys.all }),
   });
 }

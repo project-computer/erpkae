@@ -37,8 +37,8 @@ export function RequisitionConfirmDialog({
   const confirmTask = project?.tasks.find((t) => t.id === confirm?.req.taskId);
   const stockAfter = (confirm?.req.itemStock ?? 0) - (confirm?.req.qty ?? 0);
   const budgetAfter =
-    confirmTask && confirm?.req.totalCost != null
-      ? confirmTask.remainingBudget - confirm.req.totalCost
+    confirmTask && confirm?.req.totalCostSatang != null
+      ? confirmTask.remainingBudgetSatang - confirm.req.totalCostSatang
       : null;
 
   const confirmMeta =
@@ -84,7 +84,7 @@ export function RequisitionConfirmDialog({
               <div className={CONFIRM_ROW}>
                 <span className="text-sub">มูลค่า</span>
                 <span className={`${MONO} text-right font-semibold`}>
-                  {moneyOrDash(confirm.req.totalCost)}
+                  {moneyOrDash(confirm.req.totalCostSatang)}
                 </span>
               </div>
             )}

@@ -3,7 +3,8 @@ import type { CreateProjectInput, Project, Task } from '../types';
 
 export interface AddTaskInput {
   name: string;
-  budget: number;
+  /** In satang, like every amount crossing the API. */
+  budgetSatang: number;
   durationDays?: number;
 }
 

@@ -54,7 +54,7 @@ export function InventoryPage() {
     [inventory]
   );
   const stockValue = useMemo(
-    () => inventory.reduce((sum, i) => sum + i.stock * (i.unitPrice ?? 0), 0),
+    () => inventory.reduce((sum, i) => sum + i.stock * (i.unitPriceSatang ?? 0), 0),
     [inventory]
   );
 

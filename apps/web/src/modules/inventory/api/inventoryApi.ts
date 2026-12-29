@@ -10,9 +10,9 @@ export const inventoryApi = {
       method: 'POST',
       body: JSON.stringify({ qty }),
     }),
-  setPrice: (id: string, unitPrice: number) =>
+  setPrice: (id: string, unitPriceSatang: number) =>
     request<InventoryItem>(`/inventory/${id}/price`, {
       method: 'PATCH',
-      body: JSON.stringify({ unitPrice }),
+      body: JSON.stringify({ unitPriceSatang }),
     }),
 };

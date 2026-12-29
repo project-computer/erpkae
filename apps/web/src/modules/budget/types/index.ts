@@ -1,12 +1,12 @@
 export interface Task {
   id: string;
   name: string;
+  /** Money fields are integer satang (1 baht = 100 satang). Only returned to roles allowed to see cost; null otherwise. */
+  budgetSatang: number | null;
   /** Only returned to roles allowed to see cost; null otherwise. */
-  budget: number | null;
-  /** Only returned to roles allowed to see cost; null otherwise. */
-  actualCost: number | null;
+  actualCostSatang: number | null;
   /** Budget minus actual cost; returned to every role. */
-  remainingBudget: number;
+  remainingBudgetSatang: number;
   progress: number;
   durationDays: number;
 }

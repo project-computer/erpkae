@@ -116,7 +116,7 @@ export function RequisitionDetail({
               <div className="min-w-0">
                 <dt className="text-caption text-sub">ราคา/หน่วย (ณ วันเบิก)</dt>
                 <dd className={`${MONO} mt-0.5 text-small [overflow-wrap:anywhere]`}>
-                  {moneyOrDash(active.snapshotPrice)}
+                  {moneyOrDash(active.snapshotPriceSatang)}
                 </dd>
               </div>
             )}
@@ -124,7 +124,7 @@ export function RequisitionDetail({
               <div className="min-w-0">
                 <dt className="text-caption text-sub">มูลค่าใบเบิก</dt>
                 <dd className={`${MONO} mt-0.5 text-small font-semibold [overflow-wrap:anywhere]`}>
-                  {moneyOrDash(active.totalCost)}
+                  {moneyOrDash(active.totalCostSatang)}
                 </dd>
               </div>
             )}
@@ -184,9 +184,9 @@ export function RequisitionDetail({
                 </span>
                 {active.itemStock <= LOW_STOCK ? 'สต็อกต่ำ' : 'พร้อมจ่าย'}
               </p>
-              {canSeePrice && active.itemUnitPrice !== null && (
+              {canSeePrice && active.itemUnitPriceSatang !== null && (
                 <p className="mt-2 text-caption text-sub [overflow-wrap:anywhere]">
-                  ราคาทุน {money(active.itemUnitPrice)}/{active.unit}
+                  ราคาทุน {money(active.itemUnitPriceSatang)}/{active.unit}
                 </p>
               )}
             </section>
@@ -195,20 +195,20 @@ export function RequisitionDetail({
               <section className="min-w-0" aria-label="งบของหมวดงานนี้">
                 <h3 className="text-label font-medium text-sub">งบหมวดงาน</h3>
                 <p className="mt-1 text-small [overflow-wrap:anywhere]">{activeTask.name}</p>
-                {canSeePrice && activeTask.actualCost !== null && activeTask.budget !== null && (
+                {canSeePrice && activeTask.actualCostSatang !== null && activeTask.budgetSatang !== null && (
                   <>
                     <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-caption text-sub">
-                      <span>ใช้ไป {percent(activeTask.actualCost, activeTask.budget)}%</span>
+                      <span>ใช้ไป {percent(activeTask.actualCostSatang, activeTask.budgetSatang)}%</span>
                       <span className={MONO}>
-                        {money(activeTask.actualCost)} / {money(activeTask.budget)}
+                        {money(activeTask.actualCostSatang)} / {money(activeTask.budgetSatang)}
                       </span>
                     </div>
                     <div className="mt-1.5">
                       <Meter
                         small
-                        percent={percent(activeTask.actualCost, activeTask.budget)}
-                        over={activeTask.actualCost > activeTask.budget}
-                        label={`ใช้งบ ${percent(activeTask.actualCost, activeTask.budget)}%`}
+                        percent={percent(activeTask.actualCostSatang, activeTask.budgetSatang)}
+                        over={activeTask.actualCostSatang > activeTask.budgetSatang}
+                        label={`ใช้งบ ${percent(activeTask.actualCostSatang, activeTask.budgetSatang)}%`}
                       />
                     </div>
                   </>
@@ -217,10 +217,10 @@ export function RequisitionDetail({
                   <span className="text-sub">คงเหลือ</span>
                   <span
                     className={`${MONO} ${
-                      activeTask.remainingBudget < 0 ? 'text-danger' : 'text-ink'
+                      activeTask.remainingBudgetSatang < 0 ? 'text-danger' : 'text-ink'
                     }`}
                   >
-                    {money(activeTask.remainingBudget)}
+                    {money(activeTask.remainingBudgetSatang)}
                   </span>
                 </div>
                 <div className="mt-1.5 flex items-baseline justify-between gap-4 text-caption">

@@ -19,6 +19,7 @@ import {
 } from '@/shared/components/ui/styles';
 import { useToast } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
+import { bahtToSatang } from '@/shared/utils/format';
 import { useAddTask } from '../hooks/useProjects';
 
 type Props = {
@@ -55,15 +56,19 @@ function AddTaskForm({
   const addTask = useAddTask();
   const { notify } = useToast();
 
+  // Typed in baht; the API takes integer satang.
+  const budgetSatang = bahtToSatang(budget);
+  const invalidBudget = budgetSatang === null || budgetSatang <= 0;
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || Number(budget) <= 0) return;
+    if (!name.trim() || budgetSatang === null || budgetSatang <= 0) return;
     setError(null);
     try {
       await addTask.mutateAsync({
         projectId,
         name: name.trim(),
-        budget: Number(budget),
+        budgetSatang,
         durationDays: days ? Number(days) : undefined,
       });
       notify('เพิ่มหมวดงานแล้ว');
@@ -96,7 +101,9 @@ function AddTaskForm({
             <input
               className={INPUT}
               type="number"
-              min={1}
+              min={0.01}
+              step={0.01}
+              inputMode="decimal"
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
               required
@@ -119,7 +126,11 @@ function AddTaskForm({
         <button type="button" className={btn('secondary')} onClick={onClose}>
           ยกเลิก
         </button>
-        <button type="submit" className={btn('primary')} disabled={addTask.isPending}>
+        <button
+          type="submit"
+          className={btn('primary')}
+          disabled={addTask.isPending || !name.trim() || invalidBudget}
+        >
           {addTask.isPending ? 'กำลังบันทึก…' : 'เพิ่มหมวดงาน'}
         </button>
       </div>

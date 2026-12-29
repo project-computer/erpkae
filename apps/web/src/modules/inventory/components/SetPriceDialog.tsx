@@ -12,7 +12,7 @@ import {
 } from '@/shared/components/ui/styles';
 import { useToast } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
-import { money, qtyText } from '@/shared/utils/format';
+import { bahtToSatang, money, qtyText, satangToBahtInput } from '@/shared/utils/format';
 import { useSetInventoryPrice } from '../hooks/useInventory';
 import type { InventoryItem } from '../types';
 
@@ -41,20 +41,24 @@ function SetPriceForm({
   titleId: string;
   onClose: () => void;
 }) {
-  const [price, setPrice] = useState(item.unitPrice !== null ? String(item.unitPrice) : '');
+  // The price is typed in baht; the API takes integer satang.
+  const [price, setPrice] = useState(
+    item.unitPriceSatang !== null ? satangToBahtInput(item.unitPriceSatang) : ''
+  );
   const [error, setError] = useState<string | null>(null);
   const savePrice = useSetInventoryPrice();
   const { notify } = useToast();
 
-  const priceNum = Number(price);
-  const invalid = !Number.isInteger(priceNum) || priceNum <= 0;
+  const priceSatang = bahtToSatang(price);
+  const invalid = priceSatang === null || priceSatang <= 0;
+  const preview = priceSatang === null || invalid ? '–' : money(item.stock * priceSatang);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (invalid) return;
+    if (priceSatang === null || priceSatang <= 0) return;
     setError(null);
     try {
-      await savePrice.mutateAsync({ id: item.id, unitPrice: priceNum });
+      await savePrice.mutateAsync({ id: item.id, unitPriceSatang: priceSatang });
       notify('ตั้งราคาแล้ว');
       onClose();
     } catch (err) {
@@ -76,9 +80,10 @@ function SetPriceForm({
           <input
             className={INPUT}
             type="number"
-            name="unitPrice"
-            min={1}
-            step={1}
+            name="unitPriceSatang"
+            min={0.01}
+            step={0.01}
+            inputMode="decimal"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             required
@@ -89,9 +94,7 @@ function SetPriceForm({
           <span>คงเหลือ</span>
           <span className={`${MONO} text-small font-semibold text-ink`}>{qtyText(item.stock, item.unit)}</span>
           <span>มูลค่าคงคลัง</span>
-          <span className={`${MONO} text-small font-semibold text-ink`}>
-            {invalid ? '–' : money(item.stock * priceNum)}
-          </span>
+          <span className={`${MONO} text-small font-semibold text-ink`}>{preview}</span>
         </div>
         <p className="text-caption text-sub">ใช้กับใบเบิกถัดไป ใบเบิกที่ยื่นแล้วคงราคา ณ วันเบิก</p>
         {error && (
@@ -107,7 +110,7 @@ function SetPriceForm({
         <button
           type="submit"
           className={btn('primary')}
-          disabled={savePrice.isPending || invalid || priceNum === item.unitPrice}
+          disabled={savePrice.isPending || invalid || priceSatang === item.unitPriceSatang}
         >
           {savePrice.isPending ? 'กำลังบันทึก…' : 'บันทึกราคา'}
         </button>

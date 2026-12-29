@@ -12,14 +12,14 @@ export interface Requisition {
   itemName: string;
   unit: string;
   qty: number;
-  /** Only returned to roles allowed to see cost. */
-  snapshotPrice: number | null;
-  /** Only returned to roles allowed to see cost. */
-  totalCost: number | null;
+  /** Money fields are integer satang (1 baht = 100 satang). Price snapshot; only returned to roles allowed to see cost. */
+  snapshotPriceSatang: number | null;
+  /** Qty × snapshot price; only returned to roles allowed to see cost. */
+  totalCostSatang: number | null;
   /** Stock of the item right now, so the detail pane does not depend on the inventory list. */
   itemStock: number;
-  /** Current cost per unit; null when unpriced or the caller may not see prices. */
-  itemUnitPrice: number | null;
+  /** Current price per unit; null when unpriced or the caller may not see prices. */
+  itemUnitPriceSatang: number | null;
   status: ReqStatus;
   createdAt: string;
   /** Who acted on this requisition. Null for rows created before actors were recorded. */

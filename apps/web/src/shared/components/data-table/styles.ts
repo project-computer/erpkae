@@ -15,8 +15,12 @@ export const ACTIONS_COL = 'w-24 text-right';
 /** For rows with two worded actions side by side (for example reset password + deactivate). */
 export const ACTIONS_COL_WIDE = 'w-52 text-right';
 export const ROW_ACTIONS = 'flex justify-end gap-1.5';
-export const MINI =
-  'ui-press ui-focus h-[26px] min-w-[34px] cursor-pointer rounded-md border border-line-strong bg-surface px-2 font-mono text-caption font-medium whitespace-nowrap text-ink max-mobile:h-8';
+const MINI_BASE =
+  'ui-press ui-focus inline-flex h-[26px] min-w-[34px] cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface px-2 leading-none whitespace-nowrap text-ink disabled:cursor-not-allowed disabled:opacity-45 max-mobile:h-8';
+/** Small in-row action with a worded label: the same sans type as every other button. */
+export const MINI = `${MINI_BASE} font-sans text-label`;
+/** Small in-row action with a numeric label (−10 / +10); mono keeps the figures aligned. */
+export const MINI_NUM = `${MINI_BASE} font-mono text-caption font-medium tabular-nums`;
 
 export const DATA_CARD = 'border-b border-line px-6 py-4 last:border-b-0';
 export const DATA_CARD_TOP = 'flex items-center justify-between gap-2';

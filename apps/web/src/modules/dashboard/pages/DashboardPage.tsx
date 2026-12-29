@@ -59,8 +59,8 @@ export function DashboardPage() {
     { label: 'ความคืบหน้า', value: `${summary.progress}%` },
     ...(seePrice
       ? [
-          { label: 'งบรวม BOQ', value: money(summary.budget) },
-          { label: 'ใช้จริง', value: money(summary.actual) },
+          { label: 'งบรวม BOQ', value: money(summary.budgetSatang) },
+          { label: 'ใช้จริง', value: money(summary.actualSatang) },
         ]
       : []),
   ];
@@ -89,12 +89,12 @@ export function DashboardPage() {
             ariaLabel="สรุปโครงการ"
             sample={demo ? 'seed project' : undefined}
             label="งบประมาณคงเหลือ"
-            value={money(summary.remaining)}
+            value={money(summary.remainingSatang)}
             meter={
               seePrice
                 ? {
                     percent: summary.percent,
-                    over: summary.remaining < 0,
+                    over: summary.remainingSatang < 0,
                     caption: 'ใช้งบแล้ว',
                     label: `ใช้งบ ${summary.percent}%`,
                   }
@@ -132,7 +132,7 @@ export function DashboardPage() {
                         </span>
                         <span className="mt-px block text-caption text-sub">
                           {r.taskName} · {qtyText(r.qty, r.unit)}
-                          {seePrice ? ` · ${moneyOrDash(r.totalCost)}` : ''}
+                          {seePrice ? ` · ${moneyOrDash(r.totalCostSatang)}` : ''}
                         </span>
                       </span>
                       <StatusPill status={r.status} />
@@ -212,7 +212,7 @@ export function DashboardPage() {
                             <StatusPill status={r.status} />
                           </td>
                           {seePrice && (
-                            <td className={`${TD} ${NUM} ${MONO}`}>{moneyOrDash(r.totalCost)}</td>
+                            <td className={`${TD} ${NUM} ${MONO}`}>{moneyOrDash(r.totalCostSatang)}</td>
                           )}
                           <td className={`${TD} ${NUM}`}>{timeText(r.createdAt)}</td>
                         </tr>
@@ -234,7 +234,7 @@ export function DashboardPage() {
                       <div className={DATA_CARD_ROW}>
                         <span>{timeText(r.createdAt)}</span>
                         {seePrice && (
-                          <span className={`${MONO} text-ink`}>{moneyOrDash(r.totalCost)}</span>
+                          <span className={`${MONO} text-ink`}>{moneyOrDash(r.totalCostSatang)}</span>
                         )}
                       </div>
                     </div>

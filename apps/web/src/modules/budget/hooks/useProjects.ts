@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useProjectStore } from '@/app/store/projectStore';
+import type { AddTaskInput } from '../api/budgetApi';
 import { budgetApi } from '../api/budgetApi';
 
 export const projectKeys = {
@@ -50,7 +51,7 @@ export function useCreateProject() {
 export function useAddTask() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ projectId, ...body }: { projectId: string; name: string; budget: number; durationDays?: number }) =>
+    mutationFn: ({ projectId, ...body }: { projectId: string } & AddTaskInput) =>
       budgetApi.addTask(projectId, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
   });

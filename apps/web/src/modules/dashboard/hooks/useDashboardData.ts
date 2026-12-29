@@ -31,13 +31,13 @@ export function useDashboardData(role: Role, project: Project | undefined) {
 
   const summary = useMemo(() => {
     const tasks = project?.tasks ?? [];
-    const budget = tasks.reduce((s, t) => s + (t.budget ?? 0), 0);
-    const actual = tasks.reduce((s, t) => s + (t.actualCost ?? 0), 0);
+    const budgetSatang = tasks.reduce((s, t) => s + (t.budgetSatang ?? 0), 0);
+    const actualSatang = tasks.reduce((s, t) => s + (t.actualCostSatang ?? 0), 0);
     return {
-      budget,
-      actual,
-      remaining: tasks.reduce((s, t) => s + t.remainingBudget, 0),
-      percent: percent(actual, budget),
+      budgetSatang,
+      actualSatang,
+      remainingSatang: tasks.reduce((s, t) => s + t.remainingBudgetSatang, 0),
+      percent: percent(actualSatang, budgetSatang),
       progress:
         tasks.length > 0
           ? Math.round(tasks.reduce((s, t) => s + t.progress, 0) / tasks.length)

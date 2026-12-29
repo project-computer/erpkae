@@ -4,7 +4,7 @@ import {
   DATA_CARD_NAME,
   DATA_CARD_ROW,
   DATA_CARD_TOP,
-  MINI,
+  MINI_NUM,
   NUM,
   ROW_ACTIONS,
   TABLE,
@@ -83,7 +83,7 @@ export function BudgetTable({
               </thead>
               <tbody className={TABLE_BODY}>
                 {project.tasks.map((task) => {
-                  const remaining = task.remainingBudget;
+                  const remaining = task.remainingBudgetSatang;
                   return (
                     <tr key={task.id}>
                       <td className={TD}>{task.name}</td>
@@ -104,9 +104,9 @@ export function BudgetTable({
                       <td className={`${TD} ${NUM} ${MONO} ${remaining < 0 ? 'text-danger' : ''}`}>
                         {money(remaining)}
                       </td>
-                      {canSeePrice && task.actualCost !== null && task.budget !== null && (
+                      {canSeePrice && task.actualCostSatang !== null && task.budgetSatang !== null && (
                         <td className={`${TD} ${NUM} ${MONO}`}>
-                          {money(task.actualCost)} / {money(task.budget)}
+                          {money(task.actualCostSatang)} / {money(task.budgetSatang)}
                         </td>
                       )}
                       {canUpdate && (
@@ -114,7 +114,7 @@ export function BudgetTable({
                           <div className={ROW_ACTIONS}>
                             <button
                               type="button"
-                              className={MINI}
+                              className={MINI_NUM}
                               aria-label={`ลดความคืบหน้า ${task.name} 10 เปอร์เซ็นต์`}
                               disabled={busy}
                               onClick={() => onUpdateProgress(task.id, -10)}
@@ -123,7 +123,7 @@ export function BudgetTable({
                             </button>
                             <button
                               type="button"
-                              className={MINI}
+                              className={MINI_NUM}
                               aria-label={`เพิ่มความคืบหน้า ${task.name} 10 เปอร์เซ็นต์`}
                               disabled={busy}
                               onClick={() => onUpdateProgress(task.id, 10)}
@@ -142,7 +142,7 @@ export function BudgetTable({
 
           <div className="md:hidden">
             {project.tasks.map((task) => {
-              const remaining = task.remainingBudget;
+              const remaining = task.remainingBudgetSatang;
               return (
                 <div key={task.id} className={DATA_CARD}>
                   <div className={DATA_CARD_TOP}>
@@ -158,11 +158,11 @@ export function BudgetTable({
                       {money(remaining)}
                     </span>
                   </div>
-                  {canSeePrice && task.actualCost !== null && task.budget !== null && (
+                  {canSeePrice && task.actualCostSatang !== null && task.budgetSatang !== null && (
                     <div className={DATA_CARD_ROW}>
                       <span>ใช้ไป / งบ</span>
                       <span className={`${MONO} text-ink`}>
-                        {money(task.actualCost)} / {money(task.budget)}
+                        {money(task.actualCostSatang)} / {money(task.budgetSatang)}
                       </span>
                     </div>
                   )}
@@ -170,7 +170,7 @@ export function BudgetTable({
                     <div className={`${ROW_ACTIONS} mt-2`}>
                       <button
                         type="button"
-                        className={MINI}
+                        className={MINI_NUM}
                         aria-label={`ลดความคืบหน้า ${task.name} 10 เปอร์เซ็นต์`}
                         disabled={busy}
                         onClick={() => onUpdateProgress(task.id, -10)}
@@ -179,7 +179,7 @@ export function BudgetTable({
                       </button>
                       <button
                         type="button"
-                        className={MINI}
+                        className={MINI_NUM}
                         aria-label={`เพิ่มความคืบหน้า ${task.name} 10 เปอร์เซ็นต์`}
                         disabled={busy}
                         onClick={() => onUpdateProgress(task.id, 10)}

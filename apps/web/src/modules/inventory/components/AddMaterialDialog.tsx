@@ -19,6 +19,7 @@ import {
 } from '@/shared/components/ui/styles';
 import { useToast } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
+import { bahtToSatang } from '@/shared/utils/format';
 import { useAddInventory } from '../hooks/useInventory';
 
 type Props = {
@@ -58,13 +59,14 @@ function AddMaterialForm({
   const addInventory = useAddInventory();
   const { notify } = useToast();
 
-  const priceNum = Number(price);
+  // The price is typed in baht; the API takes integer satang.
+  const priceSatang = bahtToSatang(price);
   const invalid =
     !name.trim() ||
     !unit.trim() ||
     !Number.isInteger(Number(stock)) ||
     Number(stock) < 0 ||
-    (priced && (!Number.isInteger(priceNum) || priceNum <= 0));
+    (priced && (priceSatang === null || priceSatang <= 0));
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -75,7 +77,7 @@ function AddMaterialForm({
         name: name.trim(),
         unit: unit.trim(),
         stock: Number(stock),
-        ...(priced ? { unitPrice: priceNum } : {}),
+        ...(priced && priceSatang !== null ? { unitPriceSatang: priceSatang } : {}),
       });
       notify(priced ? 'เพิ่มวัสดุแล้ว' : 'รับเข้าคลังแล้ว');
       onClose();
@@ -137,9 +139,10 @@ function AddMaterialForm({
               <input
                 className={INPUT}
                 type="number"
-                name="unitPrice"
-                min={1}
-                step={1}
+                name="unitPriceSatang"
+                min={0.01}
+                step={0.01}
+                inputMode="decimal"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 required

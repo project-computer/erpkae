@@ -128,7 +128,7 @@ export function RequisitionQueue({
                 </span>
                 {canSeePrice && (
                   <span className="shrink-0 whitespace-nowrap font-mono text-small font-medium tabular-nums">
-                    {moneyOrDash(req.totalCost)}
+                    {moneyOrDash(req.totalCostSatang)}
                   </span>
                 )}
               </span>

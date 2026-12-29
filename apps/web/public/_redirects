@@ -1,0 +1,2 @@
+# SPA fallback: every unknown path is served index.html and routed in the browser.
+/*    /index.html   200
