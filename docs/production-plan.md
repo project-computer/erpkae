@@ -4,6 +4,11 @@
 >
 > **Date:** 2026-12-25
 > **Scope:** web console (`apps/web`), API (`apps/api`), and database. The Expo app (`apps/mobile`) is still a local-data demo and is out of scope for the first production launch.
+>
+> **Update 2026-12-29 — Phase 1 (app hardening) is implemented** on branch `feat/production-hardening` (PR #1):
+>
+> - **Done:** demo seeding only with explicit `SEED_DEMO=true`, first-admin bootstrap and `create-user`; versioned migrations (`001_baseline`, `002_list_indexes_actors`, `003_money_satang`) with checksum guard and `db:migrate`; HttpOnly cookie sessions, `WEB_ORIGIN` CORS allowlist, Origin check on writes, login throttling, JSON request logs with request ids, hidden 500 details, `no-store` and security headers; over-budget guard that counts open requisitions; actor fields and append-only audit log; admin account API + web "ผู้ใช้งาน" page; money as integer satang end to end; verified `db:backup` with retention; `apps/web/public/_redirects` and `_headers`; CI workflow; toolchain pins; `docs/runbook.md`.
+> - **Still open:** Phase 0 decisions (§13), the container image + compose stack + Litestream → R2 + deploy/backup-verify workflows (Phases 2–4), a Content-Security-Policy once the production API origin is fixed, and branch protection on `main`. The §3 table below is the 2026-12-25 snapshot and is kept for history.
 
 ## 1. Goal and assumptions
 
