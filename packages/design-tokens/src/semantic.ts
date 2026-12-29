@@ -13,10 +13,17 @@ export interface SemanticTheme {
   surfaceElevated: string;
   border: string;
   borderStrong: string;
+  rowBorder: string;
+  theadBg: string;
   mutedForeground: string;
+  faint: string;
   primary: string;
+  primaryHover: string;
+  primaryActive: string;
   primaryForeground: string;
   accent: string;
+  accentForeground: string;
+  signal: string;
   positive: string;
   positiveForeground: string;
   success: string;
@@ -32,55 +39,69 @@ export interface SemanticTheme {
 }
 
 export const light: SemanticTheme = {
-  background: palette.sage[50],
-  foreground: palette.sage[900],
-  surface: palette.sage[0],
-  surfaceRaised: palette.sage[100],
-  surfaceMuted: palette.sage[200],
-  surfaceElevated: palette.sage[0],
-  border: palette.sage[250],
-  borderStrong: palette.sage[500],
-  mutedForeground: palette.sage[600],
-  primary: palette.sage[900],
-  primaryForeground: palette.sage[0],
-  accent: palette.green[500],
+  background: palette.slate[50],
+  foreground: palette.slate[900],
+  surface: palette.slate[0],
+  surfaceRaised: palette.slate[100],
+  surfaceMuted: palette.slate[200],
+  surfaceElevated: palette.slate[0],
+  border: palette.slate[250],
+  borderStrong: palette.slate[500],
+  rowBorder: palette.slate[75],
+  theadBg: palette.slate[100],
+  mutedForeground: palette.slate[600],
+  faint: palette.slate[550],
+  primary: palette.blue[700],
+  primaryHover: palette.blue[750],
+  primaryActive: palette.blue[800],
+  primaryForeground: palette.white,
+  accent: palette.blue[50],
+  accentForeground: palette.blue[850],
+  signal: palette.blue[700],
   positive: palette.green[700],
-  positiveForeground: palette.sage[0],
+  positiveForeground: palette.white,
   success: palette.green[700],
   successSoft: palette.green[50],
-  warning: palette.ochre[700],
-  warningSoft: palette.ochre[50],
+  warning: palette.amber[700],
+  warningSoft: palette.amber[50],
   destructive: palette.red[700],
   destructiveSoft: palette.red[50],
-  info: palette.blue[600],
-  infoSoft: palette.blue[50],
-  focusRing: palette.green[700],
-  overlay: 'rgb(20 22 15 / 0.45)',
+  info: palette.sky[700],
+  infoSoft: palette.sky[50],
+  focusRing: palette.blue[700],
+  overlay: 'rgb(13 20 27 / 0.45)',
 };
 
 export const dark: SemanticTheme = {
-  background: palette.sage[975],
-  foreground: palette.sage[50],
-  surface: palette.sage[950],
-  surfaceRaised: palette.sage[900],
-  surfaceMuted: palette.sage[850],
-  surfaceElevated: palette.sage[950],
-  border: palette.sage[800],
-  borderStrong: palette.sage[500],
-  mutedForeground: palette.sage[400],
-  primary: palette.sage[50],
-  primaryForeground: palette.sage[900],
-  accent: palette.green[400],
-  positive: palette.green[400],
-  positiveForeground: palette.sage[950],
-  success: palette.green[300],
+  background: palette.slate[950],
+  foreground: palette.slate[50],
+  surface: palette.slate[900],
+  surfaceRaised: palette.slate[875],
+  surfaceMuted: palette.slate[850],
+  surfaceElevated: palette.slate[875],
+  border: palette.slate[800],
+  borderStrong: palette.slate[500],
+  rowBorder: palette.slate[825],
+  theadBg: palette.slate[925],
+  mutedForeground: palette.slate[400],
+  faint: palette.slate[480],
+  primary: palette.blue[600],
+  primaryHover: palette.blue[650],
+  primaryActive: palette.blue[675],
+  primaryForeground: palette.white,
+  accent: palette.blue[900],
+  accentForeground: palette.blue[200],
+  signal: palette.blue[400],
+  positive: palette.green[700],
+  positiveForeground: palette.white,
+  success: palette.green[400],
   successSoft: palette.green[950],
-  warning: palette.ochre[500],
-  warningSoft: palette.ochre[950],
+  warning: palette.amber[500],
+  warningSoft: palette.amber[950],
   destructive: palette.red[500],
   destructiveSoft: palette.red[950],
-  info: palette.blue[400],
-  infoSoft: palette.blue[950],
-  focusRing: palette.green[300],
+  info: palette.sky[400],
+  infoSoft: palette.sky[950],
+  focusRing: palette.blue[400],
   overlay: 'rgb(0 0 0 / 0.6)',
 };

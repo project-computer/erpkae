@@ -25,10 +25,19 @@ const PAIRS = [
   ['foreground', 'surfaceMuted', 4.5],
   ['mutedForeground', 'surface', 4.5],
   ['mutedForeground', 'background', 4.5],
+  ['mutedForeground', 'surfaceRaised', 4.5],
+  ['mutedForeground', 'surfaceMuted', 4.5],
+  ['faint', 'surface', 4.5],
+  ['faint', 'background', 4.5],
+  ['faint', 'surfaceRaised', 4.5],
   ['primaryForeground', 'primary', 4.5],
+  ['primaryForeground', 'primaryHover', 4.5],
+  ['primaryForeground', 'primaryActive', 4.5],
+  ['accentForeground', 'accent', 4.5],
   ['positiveForeground', 'positive', 4.5],
   ['success', 'successSoft', 4.5],
   ['success', 'background', 4.5],
+  ['success', 'surface', 4.5],
   ['warning', 'warningSoft', 4.5],
   ['warning', 'surface', 4.5],
   ['destructive', 'destructiveSoft', 4.5],
@@ -36,7 +45,8 @@ const PAIRS = [
   ['info', 'infoSoft', 4.5],
   ['info', 'surface', 4.5],
   ['borderStrong', 'surface', 3],
-  ['accent', 'surfaceMuted', 3],
+  ['signal', 'surfaceMuted', 3],
+  ['signal', 'background', 3],
   ['focusRing', 'background', 3],
 ];
 
@@ -83,4 +93,4 @@ if (existsSync(cssPath)) {
 }
 
 console.log(rows.join('\n'));
-console.log(`\ntokens ok: ${Object.keys(light).length} semantic roles × 2 themes, ${PAIRS.length} contrast pairs`);
+console.log(`\ntokens ok: ${Object.keys(light).length} semantic roles x 2 themes, ${PAIRS.length} contrast pairs`);

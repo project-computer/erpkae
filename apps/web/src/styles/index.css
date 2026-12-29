@@ -1,14 +1,31 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    ERPKAE Web Console · Tailwind v4 entry
    Component styling lives in JSX as Tailwind utilities (shared recipes in
-   src/shared/components/{ui,form,data-table}/styles.ts). This file only keeps
-   the token bridge, runtime theme variables, global base rules, keyframes and
-   the reduced-motion fallback.
+   src/shared/components/{ui,form,data-table}/styles.ts). This file keeps the
+   self-hosted fonts, the token bridge, runtime theme variables, global base
+   rules, keyframes and the reduced-motion fallback.
    Tokens: styles/tokens.generated.css (generated from packages/design-tokens).
    Motion kit: shared/lib/interaction-kit.css. See DESIGN.md before changing values.
    ───────────────────────────────────────────────────────────────────────────── */
 @import './tokens.generated.css';
 @import 'tailwindcss';
+
+/* LINE Seed Sans TH (SIL Open Font License 1.1, see public/fonts/OFL.txt).
+   Self-hosted so the console never waits on a third-party font CDN. */
+@font-face {
+  font-family: 'LINE Seed Sans TH';
+  src: url('/fonts/LINESeedSansTH_Rg.woff2') format('woff2');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LINE Seed Sans TH';
+  src: url('/fonts/LINESeedSansTH_Bd.woff2') format('woff2');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 @theme inline {
   /* semantic color roles → utilities (bg-canvas, text-ink, border-line, …) */
@@ -19,21 +36,28 @@
   --color-elevated: var(--surface-elevated);
   --color-ink: var(--foreground);
   --color-sub: var(--muted-foreground);
+  --color-faint: var(--faint);
   --color-line: var(--border);
   --color-line-strong: var(--border-strong);
-  --color-sage: var(--accent);
-  --color-sage-strong: var(--success);
+  --color-row-line: var(--row-border);
+  --color-thead: var(--thead-bg);
+  --color-action: var(--primary);
+  --color-on-action: var(--primary-foreground);
+  --color-action-hover: var(--primary-hover);
+  --color-action-active: var(--primary-active);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--accent-foreground);
+  --color-signal: var(--signal);
   --color-positive: var(--positive);
   --color-on-positive: var(--positive-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-warm: var(--warning);
   --color-warm-soft: var(--warning-soft);
   --color-danger: var(--destructive);
   --color-danger-soft: var(--destructive-soft);
-  --color-success-soft: var(--success-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --color-action: var(--primary);
-  --color-on-action: var(--primary-foreground);
 
   /* type roles → text-hero, text-display, text-body, … */
   --font-sans: var(--ff-sans);
@@ -73,7 +97,9 @@
   --text-caption--letter-spacing: var(--tracking-caption);
 
   /* radii */
+  --radius-sm: var(--r-sm);
   --radius-control: var(--r-control);
+  --radius-nav: var(--r-nav);
   --radius-container: var(--r-container);
   --radius-hero: var(--r-hero);
   --radius-dialog: var(--r-dialog);
@@ -125,12 +151,12 @@
 }
 
 :root {
-  --elev-pop: 0 16px 40px rgb(20 22 15 / 0.14), 0 2px 8px rgb(20 22 15 / 0.08);
+  --elev-pop: 0 8px 24px rgb(13 20 27 / 0.14), 0 1px 3px rgb(13 20 27 / 0.08);
 
   /* interaction kit → design roles */
   --ui-focus-ring: var(--focus-ring);
   --ui-highlight: rgb(255 255 255 / 0.2);
-  --ui-highlight-on-light: rgb(34 36 21 / 0.1);
+  --ui-highlight-on-light: rgb(22 32 42 / 0.1);
   --ui-hover: var(--motion-hover);
   --ui-focus: var(--motion-focus);
   --ui-state: var(--motion-state);
@@ -140,7 +166,7 @@
 }
 
 html[data-theme='dark'] {
-  --elev-pop: 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
+  --elev-pop: 0 8px 24px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.35);
   --ui-highlight: rgb(255 255 255 / 0.16);
   --ui-highlight-on-light: rgb(0 0 0 / 0.16);
 }
@@ -149,13 +175,23 @@ html[data-theme='dark'] {
   body {
     @apply bg-canvas font-sans text-body text-ink antialiased;
   }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
   /* sticky chrome never covers the element being focused */
   main :focus-visible {
     scroll-margin-block: calc(var(--topbar-h) + 12px) 96px;
   }
   ::selection {
-    background: var(--success-soft);
-    color: var(--foreground);
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--faint);
+    opacity: 1;
   }
 }
 

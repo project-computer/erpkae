@@ -36,7 +36,9 @@ export function webCss(): string {
   out.push(
     `  --ff-sans: ${typography.family.sans};`,
     `  --ff-mono: ${typography.family.mono};`,
+    `  --r-sm: ${radius.sm}px;`,
     `  --r-control: ${radius.control}px;`,
+    `  --r-nav: ${radius.nav}px;`,
     `  --r-container: ${radius.container}px;`,
     `  --r-hero: ${radius.hero}px;`,
     `  --r-dialog: ${radius.dialog}px;`,
