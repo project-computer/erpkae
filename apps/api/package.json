@@ -10,6 +10,7 @@
     "test": "bun test",
     "db:migrate": "bun src/migrate.ts",
     "db:backup": "bun scripts/backup.ts",
+    "db:verify": "bun scripts/verify-db.ts",
     "create-user": "bun scripts/create-user.ts",
     "seed:demo": "bun scripts/seed-demo.ts"
   },

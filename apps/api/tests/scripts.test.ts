@@ -217,3 +217,57 @@ describe('create-user', () => {
     expect(userCount()).toBe(before);
   });
 });
+
+describe('db:verify', () => {
+  test('accepts a verified backup and reports migrations and row counts', () => {
+    const out = scratch('erpkae-verify-');
+    const backup = run('scripts/backup.ts', ['--out', out]);
+    expect(backup.exitCode).toBe(0);
+    const backupPath = output(backup).trim().split('\n').at(-1)!;
+
+    const result = run('scripts/verify-db.ts', [backupPath]);
+    expect(result.exitCode).toBe(0);
+    expect(output(result)).toContain('Database verification passed');
+    const report = JSON.parse(result.stdout.toString().split('\nDatabase verification passed')[0]!);
+    expect(report.ok).toBe(true);
+    expect(report.integrity).toBe('ok');
+    expect(report.foreignKeyErrors).toBe(0);
+    expect(report.migrations).toEqual(['001_baseline', '002_list_indexes_actors', '003_money_satang']);
+    expect(report.counts.users).toBeGreaterThanOrEqual(1);
+    expect(report.counts.projects).toBeGreaterThanOrEqual(0);
+  });
+
+  test('rejects a file that is not a database', () => {
+    const dir = scratch('erpkae-verify-bad-');
+    const path = join(dir, 'broken.db');
+    writeFileSync(path, 'this is not a sqlite database');
+
+    const result = run('scripts/verify-db.ts', [path]);
+    expect(result.exitCode).toBe(1);
+    expect(output(result)).toContain('Database verification FAILED');
+  });
+
+  test('rejects a database without the expected schema', () => {
+    const dir = scratch('erpkae-verify-empty-');
+    const path = join(dir, 'empty.db');
+    const database = new Database(path);
+    database.exec('CREATE TABLE unrelated (id INTEGER PRIMARY KEY)');
+    database.close();
+
+    const result = run('scripts/verify-db.ts', [path]);
+    expect(result.exitCode).toBe(1);
+    const text = output(result);
+    expect(text).toContain('schema_migrations table is missing');
+    expect(text).toContain('table projects is missing');
+  });
+
+  test('rejects a missing file and requires a path', () => {
+    const missing = run('scripts/verify-db.ts', [join(scratch('erpkae-verify-missing-'), 'nope.db')]);
+    expect(missing.exitCode).toBe(1);
+    expect(output(missing)).toContain('file not found');
+
+    const usage = run('scripts/verify-db.ts', []);
+    expect(usage.exitCode).toBe(2);
+    expect(output(usage)).toContain('Usage: bun scripts/verify-db.ts');
+  });
+});
