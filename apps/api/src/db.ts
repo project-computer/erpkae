@@ -2,6 +2,7 @@ import { Database } from 'bun:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { hashPassword } from './auth';
+import { migrate } from './migrate';
 
 const dbPath = process.env.DATABASE_PATH ?? join(import.meta.dir, '..', 'data', 'erpkae.db');
 mkdirSync(dirname(dbPath), { recursive: true });
@@ -10,75 +11,38 @@ export const db = new Database(dbPath, { create: true });
 
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
+// Wait up to 5s for another writer (for example the backup script) instead of failing at once.
+db.exec('PRAGMA busy_timeout = 5000;');
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS projects (
-    id             TEXT PRIMARY KEY,
-    name           TEXT NOT NULL,
-    total_days     INTEGER NOT NULL,
-    remaining_days INTEGER NOT NULL,
-    created_at     TEXT NOT NULL DEFAULT (datetime('now'))
-  );
+/** The schema is versioned in ../migrations and brought up to date before anything reads or writes. */
+export const migrations = migrate(db);
+for (const id of migrations.applied) console.log(`[db] applied migration ${id}`);
 
-  CREATE TABLE IF NOT EXISTS tasks (
-    id            TEXT PRIMARY KEY,
-    project_id    TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    name          TEXT NOT NULL,
-    budget        INTEGER NOT NULL,
-    actual_cost   INTEGER NOT NULL DEFAULT 0,
-    progress      INTEGER NOT NULL DEFAULT 0,
-    duration_days INTEGER NOT NULL DEFAULT 15
-  );
+/**
+ * Demo accounts and sample data are created only on an empty database outside production,
+ * or when SEED_DEMO=true is set explicitly. A production database never gets known passwords.
+ */
+export const demoSeedEnabled = process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO === 'true';
 
-  CREATE TABLE IF NOT EXISTS inventory_items (
-    id         TEXT PRIMARY KEY,
-    sku        TEXT NOT NULL UNIQUE,
-    name       TEXT NOT NULL,
-    unit       TEXT NOT NULL,
-    stock      INTEGER NOT NULL DEFAULT 0,
-    unit_price INTEGER NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
+const setMeta = (key: string, value: string) =>
+  db
+    .query(
+      `INSERT INTO app_meta (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+    )
+    .run(key, value);
 
-  CREATE TABLE IF NOT EXISTS requisitions (
-    id             TEXT PRIMARY KEY,
-    project_id     TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    task_id        TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-    item_id        TEXT NOT NULL REFERENCES inventory_items(id),
-    qty            INTEGER NOT NULL,
-    snapshot_price INTEGER NOT NULL,
-    total_cost     INTEGER NOT NULL,
-    status         TEXT NOT NULL DEFAULT 'pending_warehouse',
-    created_at     TEXT NOT NULL DEFAULT (datetime('now'))
-  );
+const getMeta = (key: string): string | null =>
+  (db.query('SELECT value FROM app_meta WHERE key = ?').get(key) as { value: string } | null)?.value ??
+  null;
 
-  CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
-  CREATE INDEX IF NOT EXISTS idx_req_status ON requisitions(status);
-  CREATE INDEX IF NOT EXISTS idx_req_task ON requisitions(task_id);
-  CREATE INDEX IF NOT EXISTS idx_req_item ON requisitions(item_id);
+/** True when this database was created with the sample project and materials. */
+export const isDemoDatabase = () => getMeta('demo_data') === '1';
 
-  CREATE TABLE IF NOT EXISTS users (
-    id            TEXT PRIMARY KEY,
-    username      TEXT NOT NULL UNIQUE,
-    name          TEXT NOT NULL,
-    role          TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
-  );
+const DEMO_PROJECT_NAME = 'โครงการบ้านพักอาศัย A (บางนา)';
 
-  CREATE TABLE IF NOT EXISTS sessions (
-    token      TEXT PRIMARY KEY,
-    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    expires_at TEXT NOT NULL
-  );
-
-  CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
-`);
-
-const seedDemoUsers = process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO_USERS === 'true';
-
-function seedUsers() {
+/** Creates the first accounts when no user exists. */
+export function seedUsers(): void {
   const row = db.query('SELECT COUNT(*) AS count FROM users').get() as { count: number };
   if (row.count > 0) return;
 
@@ -86,7 +50,7 @@ function seedUsers() {
     'INSERT INTO users (id, username, name, role, password_hash) VALUES (?, ?, ?, ?, ?)'
   );
 
-  if (seedDemoUsers) {
+  if (demoSeedEnabled) {
     const seed = db.transaction(() => {
       insert.run('u_engineer', 'somchai', 'สมชาย กิตติพงษ์', 'engineer', hashPassword('demo1234'));
       insert.run('u_warehouse', 'niran', 'นิรันดร์ พงษ์ไทย', 'warehouse', hashPassword('demo1234'));
@@ -94,15 +58,16 @@ function seedUsers() {
       insert.run('u_admin', 'krit', 'กฤษณ์ ธนวัฒน์', 'admin', hashPassword('demo1234'));
     });
     seed();
+    console.log('[db] seeded demo accounts (SEED_DEMO is enabled for this environment)');
     return;
   }
 
-  // Production (or SEED_DEMO_USERS unset): never seed known demo credentials.
-  const username = process.env.ADMIN_USERNAME?.trim();
+  // Production (or SEED_DEMO unset): never seed known demo credentials.
+  const username = process.env.ADMIN_USERNAME?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (!username || !password) {
     console.warn(
-      '[db] No users exist. Set ADMIN_USERNAME and ADMIN_PASSWORD to create the first admin account.'
+      '[db] No users exist. Create the first admin with `bun run create-user` (see docs/runbook.md).'
     );
     return;
   }
@@ -114,17 +79,25 @@ function seedUsers() {
   console.log(`[db] Created initial admin account "${username}"`);
 }
 
-seedUsers();
-
-function seedIfEmpty() {
+/**
+ * Creates the sample project, materials and one requisition on an empty database when demo data
+ * is allowed for this environment.
+ */
+export function seedDemoData(): void {
   const row = db.query('SELECT COUNT(*) AS count FROM projects').get() as { count: number };
-  if (row.count > 0) return;
+  if (row.count > 0) {
+    markLegacyDemoData();
+    return;
+  }
+  if (!demoSeedEnabled) return;
 
   const seed = db.transaction(() => {
-    const project = db.query(
-      'INSERT INTO projects (id, name, total_days, remaining_days) VALUES (?, ?, ?, ?)'
+    db.query('INSERT INTO projects (id, name, total_days, remaining_days) VALUES (?, ?, ?, ?)').run(
+      'p1',
+      DEMO_PROJECT_NAME,
+      90,
+      45
     );
-    project.run('p1', 'โครงการบ้านพักอาศัย A (บางนา)', 90, 45);
 
     const task = db.query(
       'INSERT INTO tasks (id, project_id, name, budget, actual_cost, progress, duration_days) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -147,6 +120,19 @@ function seedIfEmpty() {
   });
 
   seed();
+  setMeta('demo_data', '1');
 }
 
-seedIfEmpty();
+/**
+ * Databases created before the flag existed are recognised by the sample project they were
+ * seeded with, in every environment: a "production" database that still holds the sample project
+ * (and so, most likely, the demo accounts) must show up as demo in /health.
+ */
+function markLegacyDemoData(): void {
+  if (isDemoDatabase()) return;
+  const legacy = db.query('SELECT 1 AS one FROM projects WHERE id = ? AND name = ?').get('p1', DEMO_PROJECT_NAME);
+  if (legacy) setMeta('demo_data', '1');
+}
+
+seedUsers();
+seedDemoData();
