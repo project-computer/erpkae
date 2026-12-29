@@ -109,7 +109,8 @@ describe('db:backup', () => {
     // Keep only the newest backup of the current month.
     const prune = run('scripts/backup.ts', ['--out', out, '--keep-daily', '0', '--keep-monthly', '1']);
     expect(prune.exitCode).toBe(0);
-    const remaining = readdirSync(out);
+    // Directory order differs by filesystem; sort so the .db is always named before its .sha256.
+    const remaining = readdirSync(out).sort();
     expect(remaining).toHaveLength(2);
     expect(remaining[0]).toMatch(new RegExp(`^erpkae-${stampOf(0)}-\\d{6}(-\\d+)?\\.db$`));
     expect(remaining[1]).toBe(`${remaining[0]}.sha256`);
