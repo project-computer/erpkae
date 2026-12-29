@@ -41,8 +41,8 @@ interface TaskRow {
   id: string;
   project_id: string;
   name: string;
-  budget: number;
-  actual_cost: number;
+  budget_satang: number;
+  actual_cost_satang: number;
   progress: number;
   duration_days: number;
 }
@@ -53,7 +53,8 @@ interface InventoryRow {
   name: string;
   unit: string;
   stock: number;
-  unit_price: number;
+  /** 0 = waiting for office to set a price. */
+  unit_price_satang: number;
 }
 
 interface ReqRow {
@@ -62,15 +63,15 @@ interface ReqRow {
   task_id: string;
   item_id: string;
   qty: number;
-  snapshot_price: number;
-  total_cost: number;
+  snapshot_price_satang: number;
+  total_cost_satang: number;
   status: string;
   created_at: string;
   task_name: string;
   item_name: string;
   unit: string;
   item_stock: number;
-  item_price: number;
+  item_price_satang: number;
   created_by: string | null;
   approved_by: string | null;
   approved_at: string | null;
@@ -102,9 +103,9 @@ const iso = (value: string | null): string | null =>
 const mapTask = (t: TaskRow): Task => ({
   id: t.id,
   name: t.name,
-  budget: t.budget,
-  actualCost: t.actual_cost,
-  remainingBudget: t.budget - t.actual_cost,
+  budgetSatang: t.budget_satang,
+  actualCostSatang: t.actual_cost_satang,
+  remainingBudgetSatang: t.budget_satang - t.actual_cost_satang,
   progress: t.progress,
   durationDays: t.duration_days,
 });
@@ -114,8 +115,8 @@ const mapItem = (i: InventoryRow): InventoryItem => ({
   name: i.name,
   unit: i.unit,
   stock: i.stock,
-  unitPrice: i.unit_price > 0 ? i.unit_price : null,
-  priced: i.unit_price > 0,
+  unitPriceSatang: i.unit_price_satang > 0 ? i.unit_price_satang : null,
+  priced: i.unit_price_satang > 0,
 });
 
 const mapReq = (r: ReqRow): Requisition => ({
@@ -127,10 +128,10 @@ const mapReq = (r: ReqRow): Requisition => ({
   itemName: r.item_name,
   unit: r.unit,
   qty: r.qty,
-  snapshotPrice: r.snapshot_price,
-  totalCost: r.total_cost,
+  snapshotPriceSatang: r.snapshot_price_satang,
+  totalCostSatang: r.total_cost_satang,
   itemStock: r.item_stock,
-  itemUnitPrice: r.item_price > 0 ? r.item_price : null,
+  itemUnitPriceSatang: r.item_price_satang > 0 ? r.item_price_satang : null,
   status: r.status as ReqStatus,
   createdAt: iso(r.created_at) as string,
   createdByName: r.created_by_name,
@@ -144,7 +145,7 @@ const mapReq = (r: ReqRow): Requisition => ({
 
 const REQ_SELECT = `
   SELECT r.*, t.name AS task_name, i.name AS item_name, i.unit AS unit,
-         i.stock AS item_stock, i.unit_price AS item_price,
+         i.stock AS item_stock, i.unit_price_satang AS item_price_satang,
          creator.name AS created_by_name, approver.name AS approved_by_name,
          rejecter.name AS rejected_by_name, issuer.name AS issued_by_name
   FROM requisitions r
@@ -522,7 +523,7 @@ export function createRequisition(
     | null;
   if (!item) throw new ApiError(404, 'ไม่พบวัสดุ');
 
-  if (item.unit_price <= 0) throw new ApiError(409, 'วัสดุนี้ยังไม่กำหนดราคา');
+  if (item.unit_price_satang <= 0) throw new ApiError(409, 'วัสดุนี้ยังไม่กำหนดราคา');
   if (input.qty <= 0) throw new ApiError(400, 'จำนวนเบิกต้องมากกว่า 0');
   if (input.qty > item.stock) {
     throw new ApiError(409, `สต็อกไม่พอ คงเหลือเพียง ${item.stock} ${item.unit}`);
@@ -531,18 +532,21 @@ export function createRequisition(
   // Count other open requisitions for this task so splitting requests cannot bypass admin approval.
   const outstanding = db
     .query(
-      `SELECT COALESCE(SUM(total_cost), 0) AS reserved FROM requisitions
+      `SELECT COALESCE(SUM(total_cost_satang), 0) AS reserved FROM requisitions
        WHERE task_id = ? AND status IN ('pending_admin', 'pending_warehouse')`
     )
     .get(input.taskId) as { reserved: number };
 
-  const totalCost = input.qty * item.unit_price;
-  const isOverBudget = task.actual_cost + outstanding.reserved + totalCost > task.budget;
+  // Both sides are integer satang, so the comparison is exact.
+  const totalCostSatang = input.qty * item.unit_price_satang;
+  const isOverBudget =
+    task.actual_cost_satang + outstanding.reserved + totalCostSatang > task.budget_satang;
   const id = `r_${crypto.randomUUID()}`;
 
   const create = db.transaction(() => {
     db.query(
-      `INSERT INTO requisitions (id, project_id, task_id, item_id, qty, snapshot_price, total_cost, status, created_by)
+      `INSERT INTO requisitions
+         (id, project_id, task_id, item_id, qty, snapshot_price_satang, total_cost_satang, status, created_by)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       id,
@@ -550,8 +554,8 @@ export function createRequisition(
       input.taskId,
       input.itemId,
       input.qty,
-      item.unit_price,
-      totalCost,
+      item.unit_price_satang,
+      totalCostSatang,
       isOverBudget ? 'pending_admin' : 'pending_warehouse',
       actor.id
     );
@@ -620,8 +624,8 @@ export function issueRequisition(id: string, actor: AuthUser): Requisition {
 
     // ตัดสต็อก + บวกต้นทุนจริงเข้าโครงการ (atomic)
     db.query('UPDATE inventory_items SET stock = stock - ? WHERE id = ?').run(req.qty, item.id);
-    db.query('UPDATE tasks SET actual_cost = actual_cost + ? WHERE id = ?').run(
-      req.total_cost,
+    db.query('UPDATE tasks SET actual_cost_satang = actual_cost_satang + ? WHERE id = ?').run(
+      req.total_cost_satang,
       req.task_id
     );
     db.query(
@@ -630,7 +634,7 @@ export function issueRequisition(id: string, actor: AuthUser): Requisition {
     ).run(actor.id, id);
     audit(actor.id, 'requisition.issue', 'requisition', id, {
       qty: req.qty,
-      totalCost: req.total_cost,
+      totalCostSatang: req.total_cost_satang,
       stockAfter: item.stock - req.qty,
     });
   });
@@ -660,7 +664,7 @@ export function createProject(input: { name: string }, actor: AuthUser): Project
 
 export function addTask(
   projectId: string,
-  input: { name: string; budget: number; durationDays?: number },
+  input: { name: string; budgetSatang: number; durationDays?: number },
   actor: AuthUser
 ): Project {
   const project = db.query('SELECT id FROM projects WHERE id = ?').get(projectId);
@@ -671,12 +675,16 @@ export function addTask(
 
   const create = db.transaction(() => {
     db.query(
-      'INSERT INTO tasks (id, project_id, name, budget, duration_days) VALUES (?, ?, ?, ?, ?)'
-    ).run(id, projectId, input.name, input.budget, days);
+      'INSERT INTO tasks (id, project_id, name, budget_satang, duration_days) VALUES (?, ?, ?, ?, ?)'
+    ).run(id, projectId, input.name, input.budgetSatang, days);
     db.query(
       'UPDATE projects SET total_days = total_days + ?, remaining_days = remaining_days + ? WHERE id = ?'
     ).run(days, days, projectId);
-    audit(actor.id, 'task.create', 'task', id, { projectId, name: input.name, budget: input.budget });
+    audit(actor.id, 'task.create', 'task', id, {
+      projectId,
+      name: input.name,
+      budgetSatang: input.budgetSatang,
+    });
   });
 
   create();
@@ -689,7 +697,7 @@ export function addInventory(
     unit: string;
     stock: number;
     /** 0 = created by warehouse and still waiting for office to set a price. */
-    unitPrice: number;
+    unitPriceSatang: number;
   },
   actor: AuthUser
 ): InventoryItem {
@@ -702,12 +710,12 @@ export function addInventory(
   const id = `i_${crypto.randomUUID()}`;
   const create = db.transaction(() => {
     db.query(
-      'INSERT INTO inventory_items (id, sku, name, unit, stock, unit_price) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(id, sku, input.name, input.unit, input.stock, input.unitPrice);
+      'INSERT INTO inventory_items (id, sku, name, unit, stock, unit_price_satang) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(id, sku, input.name, input.unit, input.stock, input.unitPriceSatang);
     audit(actor.id, 'inventory.create', 'inventory', id, {
       sku,
       stock: input.stock,
-      priced: input.unitPrice > 0,
+      priced: input.unitPriceSatang > 0,
     });
   });
   create();
@@ -728,14 +736,17 @@ export function receiveInventory(id: string, qty: number, actor: AuthUser): Inve
   return mapItem(db.query('SELECT * FROM inventory_items WHERE id = ?').get(id) as InventoryRow);
 }
 
-export function setInventoryPrice(id: string, unitPrice: number, actor: AuthUser): InventoryItem {
+export function setInventoryPrice(id: string, unitPriceSatang: number, actor: AuthUser): InventoryItem {
   const item = db.query('SELECT * FROM inventory_items WHERE id = ?').get(id) as InventoryRow | null;
   if (!item) throw new ApiError(404, 'ไม่พบวัสดุ');
-  if (unitPrice <= 0) throw new ApiError(400, 'ราคาต่อหน่วยต้องมากกว่า 0');
+  if (unitPriceSatang <= 0) throw new ApiError(400, 'ราคาต่อหน่วยต้องมากกว่า 0');
 
   const setPrice = db.transaction(() => {
-    db.query('UPDATE inventory_items SET unit_price = ? WHERE id = ?').run(unitPrice, id);
-    audit(actor.id, 'inventory.price', 'inventory', id, { from: item.unit_price, to: unitPrice });
+    db.query('UPDATE inventory_items SET unit_price_satang = ? WHERE id = ?').run(unitPriceSatang, id);
+    audit(actor.id, 'inventory.price', 'inventory', id, {
+      fromSatang: item.unit_price_satang,
+      toSatang: unitPriceSatang,
+    });
   });
   setPrice();
   return mapItem(db.query('SELECT * FROM inventory_items WHERE id = ?').get(id) as InventoryRow);

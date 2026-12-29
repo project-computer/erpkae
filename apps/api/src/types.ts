@@ -28,12 +28,12 @@ export interface UserAccount {
 export interface Task {
   id: string;
   name: string;
+  /** Money fields are integer satang (1 baht = 100 satang). Only returned to roles allowed to see cost; null otherwise. */
+  budgetSatang: number | null;
   /** Only returned to roles allowed to see cost; null otherwise. */
-  budget: number | null;
-  /** Only returned to roles allowed to see cost; null otherwise. */
-  actualCost: number | null;
+  actualCostSatang: number | null;
   /** Budget minus actual cost; returned to every role. */
-  remainingBudget: number;
+  remainingBudgetSatang: number;
   progress: number;
   durationDays: number;
 }
@@ -51,8 +51,8 @@ export interface InventoryItem {
   name: string;
   unit: string;
   stock: number;
-  /** null when the item has no price yet (or the caller may not see prices). */
-  unitPrice: number | null;
+  /** Price per unit in satang; null when the item has no price yet (or the caller may not see prices). */
+  unitPriceSatang: number | null;
   /** False until office sets a unit price; unpriced items cannot be requisitioned. */
   priced: boolean;
 }
@@ -66,14 +66,14 @@ export interface Requisition {
   itemName: string;
   unit: string;
   qty: number;
-  /** Only returned to roles allowed to see cost; null otherwise. */
-  snapshotPrice: number | null;
-  /** Only returned to roles allowed to see cost; null otherwise. */
-  totalCost: number | null;
+  /** Price snapshot in satang; only returned to roles allowed to see cost, null otherwise. */
+  snapshotPriceSatang: number | null;
+  /** Qty × snapshot price in satang; only returned to roles allowed to see cost, null otherwise. */
+  totalCostSatang: number | null;
   /** Stock of the item right now, so the detail view does not depend on the inventory list. */
   itemStock: number;
-  /** Current cost per unit; null when unpriced or the caller may not see prices. */
-  itemUnitPrice: number | null;
+  /** Current price per unit in satang; null when unpriced or the caller may not see prices. */
+  itemUnitPriceSatang: number | null;
   status: ReqStatus;
   createdAt: string;
   /** Who acted on this requisition. Null for rows created before actors were recorded. */
@@ -130,7 +130,7 @@ export interface AuditEntry {
   action: string;
   entityType: string;
   entityId: string;
-  /** Small JSON object with the facts of the action (quantities, before/after values). */
+  /** Small JSON object with the facts of the action (quantities, before/after values; money in satang). */
   detail: Record<string, unknown> | null;
 }
 

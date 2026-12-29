@@ -103,6 +103,9 @@ describe('first start on an empty database', () => {
     const database = open(run.dbPath);
     expect(count(database, 'users')).toBe(4);
     expect(count(database, 'requisitions')).toBe(1);
+    // Demo amounts are seeded in satang: cement at 150 baht = 15,000 satang.
+    expect(database.query("SELECT budget_satang FROM tasks WHERE id = 't1'").get()).toEqual({ budget_satang: 40_000_000 });
+    expect(database.query("SELECT unit_price_satang FROM inventory_items WHERE id = 'i1'").get()).toEqual({ unit_price_satang: 15_000 });
     database.close();
   });
 });

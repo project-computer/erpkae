@@ -41,6 +41,16 @@ describe('HTTP layer', () => {
     expect(replaced.headers.get('x-request-id')).toMatch(UUID);
   });
 
+  test('every response carries the browser security headers', async () => {
+    const api = client(app);
+    for (const response of [await api.call('GET', '/api/projects'), await api.call('GET', '/api/nope')]) {
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(response.headers.get('x-frame-options')).toBe('DENY');
+      expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(response.headers.get('permissions-policy')).toContain('camera=()');
+    }
+  });
+
   test('invalid input is a 422 that says nothing about the schema', async () => {
     const api = client(app);
     await api.login(DEMO.admin);

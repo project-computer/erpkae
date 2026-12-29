@@ -46,7 +46,7 @@ import type {
 
 const MAX_NAME = 200;
 const MAX_UNIT = 50;
-const MAX_MONEY = 1_000_000_000_000;
+const MAX_SATANG = 100_000_000_000_000;
 const MAX_STOCK = 1_000_000_000;
 const MAX_QTY = 1_000_000;
 const MAX_SEARCH = 100;
@@ -117,15 +117,15 @@ const requireRole = (user: AuthUser, roles: Role[]): void => {
 const canSeePrice = (user: AuthUser) => user.role === 'office' || user.role === 'admin';
 
 const withVisiblePrice = (user: AuthUser, item: InventoryItem): InventoryItem =>
-  canSeePrice(user) ? item : { ...item, unitPrice: null };
+  canSeePrice(user) ? item : { ...item, unitPriceSatang: null };
 
 const withVisibleReq = (user: AuthUser, req: Requisition): Requisition =>
   canSeePrice(user)
     ? req
-    : { ...req, snapshotPrice: null, totalCost: null, itemUnitPrice: null };
+    : { ...req, snapshotPriceSatang: null, totalCostSatang: null, itemUnitPriceSatang: null };
 
 const withVisibleTask = (user: AuthUser, task: Task): Task =>
-  canSeePrice(user) ? task : { ...task, budget: null, actualCost: null };
+  canSeePrice(user) ? task : { ...task, budgetSatang: null, actualCostSatang: null };
 
 const withVisibleProject = (user: AuthUser, project: Project): Project => ({
   ...project,
@@ -218,6 +218,13 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
     const id = requestId(request);
     set.headers['x-request-id'] = id;
     set.headers['x-content-type-options'] = 'nosniff';
+    // The API only serves JSON to the web app: never framed, never a referrer, no browser features.
+    set.headers['x-frame-options'] = 'DENY';
+    set.headers['referrer-policy'] = 'no-referrer';
+    set.headers['permissions-policy'] = 'camera=(), microphone=(), geolocation=()';
+    if (process.env.NODE_ENV === 'production') {
+      set.headers['strict-transport-security'] = 'max-age=31536000';
+    }
     // Authenticated data must never be cached by a browser or intermediary.
     if (path.startsWith('/api')) set.headers['cache-control'] = 'no-store';
     return id;
@@ -423,7 +430,8 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
           params: t.Object({ projectId: t.String({ maxLength: 100 }) }),
           body: t.Object({
             name: t.String({ ...NON_BLANK, maxLength: MAX_NAME }),
-            budget: t.Integer({ minimum: 1, maximum: MAX_MONEY }),
+            // Money is sent and returned in integer satang (1 baht = 100 satang).
+            budgetSatang: t.Integer({ minimum: 1, maximum: MAX_SATANG }),
             durationDays: t.Optional(t.Integer({ minimum: 1, maximum: 3650, default: 15 })),
           }),
         }
@@ -440,13 +448,13 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
           const user = requireUser(headers);
           requireRole(user, ['office', 'warehouse']);
           if (user.role === 'office') {
-            if (body.unitPrice === undefined) throw new ApiError(400, 'กรุณาระบุราคาต่อหน่วย');
+            if (body.unitPriceSatang === undefined) throw new ApiError(400, 'กรุณาระบุราคาต่อหน่วย');
             return addInventory(
               {
                 name: body.name,
                 unit: body.unit,
                 stock: body.stock,
-                unitPrice: body.unitPrice,
+                unitPriceSatang: body.unitPriceSatang,
               },
               user
             );
@@ -454,7 +462,10 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
           // Warehouse adds new material without price; office sets the price later.
           return withVisiblePrice(
             user,
-            addInventory({ name: body.name, unit: body.unit, stock: body.stock, unitPrice: 0 }, user)
+            addInventory(
+              { name: body.name, unit: body.unit, stock: body.stock, unitPriceSatang: 0 },
+              user
+            )
           );
         },
         {
@@ -462,7 +473,7 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
             name: t.String({ ...NON_BLANK, maxLength: MAX_NAME }),
             unit: t.String({ ...NON_BLANK, maxLength: MAX_UNIT }),
             stock: t.Integer({ minimum: 0, maximum: MAX_STOCK }),
-            unitPrice: t.Optional(t.Integer({ minimum: 1, maximum: MAX_MONEY })),
+            unitPriceSatang: t.Optional(t.Integer({ minimum: 1, maximum: MAX_SATANG })),
           }),
         }
       )
@@ -483,11 +494,11 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
         ({ headers, params, body }) => {
           const user = requireUser(headers);
           requireRole(user, ['office']);
-          return setInventoryPrice(params.id, body.unitPrice, user);
+          return setInventoryPrice(params.id, body.unitPriceSatang, user);
         },
         {
           params: ID_PARAMS,
-          body: t.Object({ unitPrice: t.Integer({ minimum: 1, maximum: MAX_MONEY }) }),
+          body: t.Object({ unitPriceSatang: t.Integer({ minimum: 1, maximum: MAX_SATANG }) }),
         }
       )
 

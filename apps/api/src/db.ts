@@ -11,6 +11,9 @@ export const db = new Database(dbPath, { create: true });
 
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
+// Full sync: a committed requisition, payment or price change survives a power loss.
+// The write volume is small enough that the extra fsync does not matter.
+db.exec('PRAGMA synchronous = FULL;');
 // Wait up to 5s for another writer (for example the backup script) instead of failing at once.
 db.exec('PRAGMA busy_timeout = 5000;');
 
@@ -99,24 +102,27 @@ export function seedDemoData(): void {
       45
     );
 
+    // Seed amounts are in satang like every other money value (150 baht = 15000).
     const task = db.query(
-      'INSERT INTO tasks (id, project_id, name, budget, actual_cost, progress, duration_days) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO tasks (id, project_id, name, budget_satang, actual_cost_satang, progress, duration_days) VALUES (?, ?, ?, ?, ?, ?, ?)'
     );
-    task.run('t1', 'p1', '1. งานฐานราก', 400000, 385000, 100, 15);
-    task.run('t2', 'p1', '2. งานโครงสร้างเสา-คาน', 600000, 235000, 45, 30);
-    task.run('t3', 'p1', '3. งานระบบไฟฟ้า-ประปา', 300000, 0, 0, 20);
+    task.run('t1', 'p1', '1. งานฐานราก', 40_000_000, 38_500_000, 100, 15);
+    task.run('t2', 'p1', '2. งานโครงสร้างเสา-คาน', 60_000_000, 23_500_000, 45, 30);
+    task.run('t3', 'p1', '3. งานระบบไฟฟ้า-ประปา', 30_000_000, 0, 0, 20);
 
     const item = db.query(
-      'INSERT INTO inventory_items (id, sku, name, unit, stock, unit_price) VALUES (?, ?, ?, ?, ?, ?)'
+      'INSERT INTO inventory_items (id, sku, name, unit, stock, unit_price_satang) VALUES (?, ?, ?, ?, ?, ?)'
     );
-    item.run('i1', 'MAT-001', 'ปูนซีเมนต์ปอร์ตแลนด์', 'ถุง', 240, 150);
-    item.run('i2', 'MAT-002', 'เหล็กเส้นข้ออ้อย 12mm', 'เส้น', 120, 250);
-    item.run('i3', 'MAT-003', 'ทรายหยาบก่อสร้าง', 'คิว', 35, 450);
-    item.run('i4', 'MAT-004', 'ท่อ PVC 4 นิ้ว (ชั้น 8.5)', 'ท่อน', 80, 180);
+    item.run('i1', 'MAT-001', 'ปูนซีเมนต์ปอร์ตแลนด์', 'ถุง', 240, 15_000);
+    item.run('i2', 'MAT-002', 'เหล็กเส้นข้ออ้อย 12mm', 'เส้น', 120, 25_000);
+    item.run('i3', 'MAT-003', 'ทรายหยาบก่อสร้าง', 'คิว', 35, 45_000);
+    item.run('i4', 'MAT-004', 'ท่อ PVC 4 นิ้ว (ชั้น 8.5)', 'ท่อน', 80, 18_000);
 
     db.query(
-      'INSERT INTO requisitions (id, project_id, task_id, item_id, qty, snapshot_price, total_cost, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run('r1', 'p1', 't2', 'i1', 30, 150, 4500, 'pending_warehouse');
+      `INSERT INTO requisitions
+         (id, project_id, task_id, item_id, qty, snapshot_price_satang, total_cost_satang, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run('r1', 'p1', 't2', 'i1', 30, 15_000, 450_000, 'pending_warehouse');
   });
 
   seed();

@@ -25,12 +25,12 @@ describe('projects', () => {
       expect(projects[0]!.tasks).toHaveLength(3);
 
       const foundation = projects[0]!.tasks[0]!;
-      // remainingBudget is not a secret: it is what tells an engineer how much they may request.
-      expect(foundation.remainingBudget).toBe(15000);
+      // remainingBudgetSatang is not a secret: it is what tells an engineer how much they may request.
+      expect(foundation.remainingBudgetSatang).toBe(1_500_000);
       if (role === 'office' || role === 'admin') {
-        expect(foundation).toMatchObject({ budget: 400000, actualCost: 385000, progress: 100, durationDays: 15 });
+        expect(foundation).toMatchObject({ budgetSatang: 40_000_000, actualCostSatang: 38_500_000, progress: 100, durationDays: 15 });
       } else {
-        expect(foundation).toMatchObject({ budget: null, actualCost: null });
+        expect(foundation).toMatchObject({ budgetSatang: null, actualCostSatang: null });
       }
     }
   });
@@ -67,7 +67,7 @@ describe('projects', () => {
     for (const username of [DEMO.engineer, DEMO.warehouse, DEMO.admin]) {
       const other = await as(app, username);
       expect((await other.call('POST', '/api/projects', { name: 'Nope' })).status).toBe(403);
-      expect((await other.call('POST', '/api/projects/p1/tasks', { name: 'Nope', budget: 1 })).status).toBe(403);
+      expect((await other.call('POST', '/api/projects/p1/tasks', { name: 'Nope', budgetSatang: 100 })).status).toBe(403);
     }
     expect((await client(app).call('POST', '/api/projects', { name: 'Nope' })).status).toBe(401);
   });
@@ -76,18 +76,21 @@ describe('projects', () => {
     const office = await as(app, DEMO.office);
     const project = (await office.call<Project>('POST', '/api/projects', { name: 'New site' })).body;
 
-    const short = (await office.call<Project>('POST', `/api/projects/${project.id}/tasks`, { name: '1. Site prep', budget: 50000 })).body;
-    expect(short.tasks[0]).toMatchObject({ name: '1. Site prep', budget: 50000, actualCost: 0, progress: 0, durationDays: 15 });
+    // 50,000 baht entered as 5,000,000 satang.
+    const short = (await office.call<Project>('POST', `/api/projects/${project.id}/tasks`, { name: '1. Site prep', budgetSatang: 5_000_000 })).body;
+    expect(short.tasks[0]).toMatchObject({ name: '1. Site prep', budgetSatang: 5_000_000, actualCostSatang: 0, progress: 0, durationDays: 15 });
     expect(short.totalDays).toBe(15);
 
-    const long = (await office.call<Project>('POST', `/api/projects/${project.id}/tasks`, { name: '2. Structure', budget: 1, durationDays: 30 })).body;
+    const long = (await office.call<Project>('POST', `/api/projects/${project.id}/tasks`, { name: '2. Structure', budgetSatang: 100, durationDays: 30 })).body;
     expect(long.tasks).toHaveLength(2);
     expect(long).toMatchObject({ totalDays: 45, remainingDays: 45 });
 
-    expect((await office.call('POST', '/api/projects/p404/tasks', { name: 'x', budget: 1 })).status).toBe(404);
-    expect((await office.call('POST', `/api/projects/${project.id}/tasks`, { name: 'x', budget: 0 })).status).toBe(422);
-    expect((await office.call('POST', `/api/projects/${project.id}/tasks`, { name: '   ', budget: 1 })).status).toBe(422);
-    expect((await office.call('POST', `/api/projects/${project.id}/tasks`, { name: 'x', budget: 1, durationDays: 5000 })).status).toBe(422);
+    expect((await office.call('POST', '/api/projects/p404/tasks', { name: 'x', budgetSatang: 100 })).status).toBe(404);
+    expect((await office.call('POST', `/api/projects/${project.id}/tasks`, { name: 'x', budgetSatang: 0 })).status).toBe(422);
+    // The old whole-baht field name is not accepted: callers must say the unit.
+    expect((await office.call('POST', `/api/projects/${project.id}/tasks`, { name: 'x', budget: 50000 })).status).toBe(422);
+    expect((await office.call('POST', `/api/projects/${project.id}/tasks`, { name: '   ', budgetSatang: 100 })).status).toBe(422);
+    expect((await office.call('POST', `/api/projects/${project.id}/tasks`, { name: 'x', budgetSatang: 100, durationDays: 5000 })).status).toBe(422);
   });
 
   test('engineers report progress, which stays between 0 and 100', async () => {

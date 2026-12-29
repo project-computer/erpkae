@@ -6,11 +6,12 @@ import { client, DEMO, PASSWORD, resetDatabase } from './helpers';
 
 const CREATE = '/api/requisitions';
 
-/** Task t1 (foundation): budget 400,000, already spent 385,000, so 15,000 is left. */
+/** Task t1 (foundation): budget 400,000 baht (40,000,000 satang), already spent 385,000, so 15,000 is left. */
 const foundationRequest = (qty: number) => ({ projectId: 'p1', taskId: 't1', itemId: 'i1', qty });
 
 const stock = (id = 'i1') => (db.query('SELECT stock FROM inventory_items WHERE id = ?').get(id) as { stock: number }).stock;
-const task = (id: string) => db.query('SELECT actual_cost, progress FROM tasks WHERE id = ?').get(id) as { actual_cost: number; progress: number };
+const task = (id: string) =>
+  db.query('SELECT actual_cost_satang, progress FROM tasks WHERE id = ?').get(id) as { actual_cost_satang: number; progress: number };
 
 const as = async (app: App, username: string) => {
   const api = client(app);
@@ -47,8 +48,22 @@ describe('creating a requisition', () => {
       createdByName: 'สมชาย กิตติพงษ์',
     });
     // Engineers do not get to see cost.
-    expect(response.body.snapshotPrice).toBeNull();
+    expect(response.body.snapshotPriceSatang).toBeNull();
     expect(response.body.itemStock).toBe(240);
+  });
+
+  test('a fractional unit price keeps its satang in the snapshot and the total', async () => {
+    // 152.50 baht per bag: the old whole-baht column could not hold this.
+    db.query("UPDATE inventory_items SET unit_price_satang = 15250 WHERE id = 'i1'").run();
+    const engineer = await as(app, DEMO.engineer);
+    const created = await engineer.call<Requisition>('POST', CREATE, foundationRequest(3));
+    expect(created.status).toBe(200);
+
+    const admin = await as(app, DEMO.admin);
+    const stored = (await admin.call<Requisition>('GET', `/api/requisitions/${created.body.id}`)).body;
+    expect(stored.snapshotPriceSatang).toBe(15_250);
+    expect(stored.totalCostSatang).toBe(45_750);
+    expect(stored.status).toBe('pending_warehouse');
   });
 
   test('the quantity must be a whole number of at least 1', async () => {
@@ -75,7 +90,7 @@ describe('creating a requisition', () => {
   });
 
   test('a material without a price cannot be requested until office sets one', async () => {
-    db.query("INSERT INTO inventory_items (id, sku, name, unit, stock, unit_price) VALUES ('i9', 'MAT-900', 'ไม้แปรรูป', 'แผ่น', 50, 0)").run();
+    db.query("INSERT INTO inventory_items (id, sku, name, unit, stock, unit_price_satang) VALUES ('i9', 'MAT-900', 'ไม้แปรรูป', 'แผ่น', 50, 0)").run();
     const engineer = await as(app, DEMO.engineer);
 
     const response = await engineer.call('POST', CREATE, { ...foundationRequest(1), itemId: 'i9' });
@@ -101,7 +116,7 @@ describe('creating a requisition', () => {
     const within = await engineer.call<Requisition>('POST', CREATE, foundationRequest(100));
     expect(within.status).toBe(200);
     expect(within.body.status).toBe('pending_warehouse');
-    expect(within.body.totalCost).toBeNull();
+    expect(within.body.totalCostSatang).toBeNull();
 
     // The first request is still open and counts against the task budget.
     const second = await engineer.call<Requisition>('POST', CREATE, foundationRequest(1));
@@ -140,7 +155,7 @@ describe('approving and rejecting (admin)', () => {
     expect(approved.status).toBe(200);
     expect(approved.body).toMatchObject({
       status: 'pending_warehouse',
-      totalCost: 15150,
+      totalCostSatang: 1_515_000,
       approvedByName: 'กฤษณ์ ธนวัฒน์',
       issuedByName: null,
     });
@@ -162,7 +177,7 @@ describe('approving and rejecting (admin)', () => {
     expect(rejected.body.rejectedAt).toMatch(/^20\d\d-.*Z$/);
     // Nothing left the stock and no cost was booked.
     expect(stock()).toBe(240);
-    expect(task('t1').actual_cost).toBe(385000);
+    expect(task('t1').actual_cost_satang).toBe(38_500_000);
   });
 
   test('unknown ids are 404, and a role check comes before the lookup', async () => {
@@ -200,7 +215,7 @@ describe('issuing (warehouse)', () => {
 
     // r1: 30 bags of cement for task t2.
     expect(stock()).toBe(210);
-    expect(task('t2').actual_cost).toBe(239500);
+    expect(task('t2').actual_cost_satang).toBe(23_950_000);
     expect((await warehouse.call('POST', '/api/requisitions/r1/issue')).status).toBe(409);
   });
 
@@ -212,7 +227,7 @@ describe('issuing (warehouse)', () => {
     expect(response.status).toBe(409);
     expect(response.body).toEqual({ message: 'สินค้าในคลังไม่เพียงพอ' });
     expect(stock()).toBe(29);
-    expect(task('t2').actual_cost).toBe(235000);
+    expect(task('t2').actual_cost_satang).toBe(23_500_000);
     expect((await warehouse.call<Requisition>('GET', '/api/requisitions/r1')).body.status).toBe('pending_warehouse');
   });
 });
@@ -234,7 +249,7 @@ describe('audit trail of a requisition', () => {
 
     const audit = (await admin.call<AuditPage>('GET', `/api/audit?entityType=requisition&entityId=${id}`)).body;
     expect(audit.items).toEqual([
-      expect.objectContaining({ userName: 'นิรันดร์ พงษ์ไทย', action: 'requisition.issue', detail: { qty: 101, totalCost: 15150, stockAfter: 139 } }),
+      expect.objectContaining({ userName: 'นิรันดร์ พงษ์ไทย', action: 'requisition.issue', detail: { qty: 101, totalCostSatang: 1_515_000, stockAfter: 139 } }),
       expect.objectContaining({ userName: 'กฤษณ์ ธนวัฒน์', action: 'requisition.approve', detail: null }),
       expect.objectContaining({
         userName: 'สมชาย กิตติพงษ์',

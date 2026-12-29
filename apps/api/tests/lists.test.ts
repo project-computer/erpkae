@@ -8,7 +8,7 @@ const LIST = '/api/requisitions';
 const STATUSES = ['pending_admin', 'pending_warehouse', 'approved', 'rejected'] as const;
 
 const insertReq = db.query(
-  `INSERT INTO requisitions (id, project_id, task_id, item_id, qty, snapshot_price, total_cost, status, created_at, created_by)
+  `INSERT INTO requisitions (id, project_id, task_id, item_id, qty, snapshot_price_satang, total_cost_satang, status, created_at, created_by)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'u_engineer')`
 );
 
@@ -159,7 +159,7 @@ describe('GET /api/requisitions', () => {
   test('search handles Latin text case-insensitively and LIKE wildcards literally', async () => {
     seedHistory(8);
     db.query(
-      `INSERT INTO requisitions (id, project_id, task_id, item_id, qty, snapshot_price, total_cost, status, created_at)
+      `INSERT INTO requisitions (id, project_id, task_id, item_id, qty, snapshot_price_satang, total_cost_satang, status, created_at)
        VALUES ('r_rebar', 'p1', 't1', 'i2', 1, 100, 100, 'approved', '2026-02-01T00:00:00.000Z')`
     ).run();
     db.query("UPDATE inventory_items SET name = 'Rebar SD40' WHERE id = 'i2'").run();
@@ -182,7 +182,7 @@ describe('GET /api/requisitions', () => {
   test('filters by project and counts only that project', async () => {
     seedHistory();
     db.query("INSERT INTO projects (id, name, total_days, remaining_days) VALUES ('p2', 'Second project', 10, 5)").run();
-    db.query("INSERT INTO tasks (id, project_id, name, budget) VALUES ('t9', 'p2', '9. Other', 500)").run();
+    db.query("INSERT INTO tasks (id, project_id, name, budget_satang) VALUES ('t9', 'p2', '9. Other', 50000)").run();
     insertReq.run('r_p2_a', 'p2', 't9', 'i1', 1, 100, 100, 'pending_admin', '2026-03-01T00:00:00.000Z');
     insertReq.run('r_p2_b', 'p2', 't9', 'i1', 1, 100, 100, 'approved', '2026-03-02T00:00:00.000Z');
     const api = client(app);
@@ -211,9 +211,9 @@ describe('GET /api/requisitions', () => {
     seedHistory(4);
     // Newest first: rows 4, 3, 2, 1 use materials i1, i4, i3, i2.
     const stocks = [240, 80, 35, 120];
-    const prices = [150, 180, 450, 250];
+    const pricesInSatang = [15_000, 18_000, 45_000, 25_000];
     const pick = (page: RequisitionPage) =>
-      page.items.map((req) => [req.snapshotPrice, req.totalCost, req.itemUnitPrice, req.itemStock]);
+      page.items.map((req) => [req.snapshotPriceSatang, req.totalCostSatang, req.itemUnitPriceSatang, req.itemStock]);
 
     for (const [role, username] of Object.entries(DEMO)) {
       const api = client(app);
@@ -223,7 +223,7 @@ describe('GET /api/requisitions', () => {
       if (role === 'engineer' || role === 'warehouse') {
         expect(pick(page)).toEqual(stocks.map((stock) => [null, null, null, stock]));
       } else {
-        expect(pick(page)).toEqual(stocks.map((stock, i) => [100, 100, prices[i], stock]));
+        expect(pick(page)).toEqual(stocks.map((stock, i) => [100, 100, pricesInSatang[i], stock]));
       }
     }
   });
@@ -258,9 +258,9 @@ describe('GET /api/requisitions/:id', () => {
       status: 'pending_warehouse',
       qty: 30,
       itemStock: 240,
-      itemUnitPrice: 150,
-      snapshotPrice: 150,
-      totalCost: 4500,
+      itemUnitPriceSatang: 15_000,
+      snapshotPriceSatang: 15_000,
+      totalCostSatang: 450_000,
     });
     expect(req.createdAt).toMatch(/^20\d\d-.*Z$/);
   });

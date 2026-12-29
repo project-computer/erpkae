@@ -45,7 +45,7 @@ const names = (database: Database, type: string) =>
 describe('migrations', () => {
   test('a new database runs every migration once and gets the full schema', () => {
     // The test database was created through the same code path as a fresh deployment.
-    expect(migrations.applied).toEqual(['001_baseline', '002_list_indexes_actors']);
+    expect(migrations.applied).toEqual(['001_baseline', '002_list_indexes_actors', '003_money_satang']);
 
     expect(names(db, 'table')).toEqual(
       expect.arrayContaining([
@@ -77,8 +77,8 @@ describe('migrations', () => {
 
   test('line endings (Windows vs Linux checkouts) do not change a checksum', () => {
     const dir = copyMigrations();
-    const [first, second] = migrationFiles();
-    for (const file of [first!, second!]) {
+    // Every migration file, including the third, must hash the same after a Windows checkout.
+    for (const file of migrationFiles()) {
       const crlf = readFileSync(join(dir, file), 'utf8').replace(/\r?\n/g, '\r\n');
       writeFileSync(join(dir, file), crlf);
     }
@@ -105,7 +105,7 @@ describe('migrations', () => {
     legacy.close();
 
     const upgraded = new Database(path);
-    expect(migrate(upgraded).applied).toEqual(['001_baseline', '002_list_indexes_actors']);
+    expect(migrate(upgraded).applied).toEqual(['001_baseline', '002_list_indexes_actors', '003_money_satang']);
 
     // Existing rows survive; their new columns start out empty.
     expect(upgraded.query('SELECT qty, status FROM requisitions WHERE id = ?').get('r1')).toEqual({
@@ -117,6 +117,18 @@ describe('migrations', () => {
         .query('SELECT created_by, issued_by, issued_at FROM requisitions WHERE id = ?')
         .get('r1')
     ).toEqual({ created_by: null, issued_by: null, issued_at: null });
+    // Amounts that were stored in whole baht are converted to satang (1 baht = 100 satang).
+    expect(
+      upgraded.query('SELECT budget_satang, actual_cost_satang FROM tasks WHERE id = ?').get('t1')
+    ).toEqual({ budget_satang: 10_000, actual_cost_satang: 0 });
+    expect(upgraded.query('SELECT unit_price_satang FROM inventory_items WHERE id = ?').get('i1')).toEqual({
+      unit_price_satang: 5_000,
+    });
+    expect(
+      upgraded
+        .query('SELECT snapshot_price_satang, total_cost_satang FROM requisitions WHERE id = ?')
+        .get('r1')
+    ).toEqual({ snapshot_price_satang: 5_000, total_cost_satang: 5_000 });
     expect(upgraded.query('SELECT username, disabled FROM users').get()).toEqual({
       username: 'legacy',
       disabled: 0,
@@ -141,7 +153,7 @@ describe('migrations', () => {
   test('a failing migration is rolled back and not recorded', () => {
     const dir = tempDir();
     for (const file of migrationFiles()) copyFileSync(join(MIGRATIONS_DIR, file), join(dir, file));
-    writeFileSync(join(dir, '003_broken.sql'), 'CREATE TABLE half (id INTEGER PRIMARY KEY);\nTHIS IS NOT SQL;\n');
+    writeFileSync(join(dir, '004_broken.sql'), 'CREATE TABLE half (id INTEGER PRIMARY KEY);\nTHIS IS NOT SQL;\n');
 
     const path = join(dir, 'scratch.db');
     const scratch = new Database(path);
@@ -150,7 +162,7 @@ describe('migrations', () => {
     expect(names(scratch, 'table')).not.toContain('half');
     expect(
       (scratch.query('SELECT COUNT(*) AS count FROM schema_migrations').get() as { count: number }).count
-    ).toBe(2);
+    ).toBe(3);
     scratch.close();
   });
 });
