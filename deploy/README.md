@@ -16,9 +16,11 @@ architecture and the reasoning.
 | `apps/api/scripts/daily-backup.ts` | Local verified backup, archive + `.sha256` upload to the bucket, replica restore check, dead-man ping. |
 | `apps/api/scripts/fetch-archive.ts` | Lists / downloads daily archives from the bucket into `/data/import`. |
 | `deploy/compose.yaml` | `api` + `cloudflared`, plus one-off jobs (`migrate`, `create-user`, `daily-backup`, `db-verify`, `fetch-archive`, `ops`). |
-| `deploy/scripts/*.sh` | Host-side wrappers: `compose.sh`, `daily-backup.sh`, `db-verify.sh`, `restore.sh`, `smoke.sh`. |
+| `deploy/scripts/*.sh` | Host-side wrappers: `compose.sh`, `release.sh`, `daily-backup.sh`, `db-verify.sh`, `restore.sh`, `smoke.sh`. |
 | `deploy/systemd/erpkae-backup.{service,timer}` | Daily backup timer (02:15 UTC = 09:15 Bangkok, catches up after downtime). |
 | `deploy/.env.example`, `deploy/api.env.example` | Templates for the two env files; real files live only on the server (`0600`). |
+| `.github/workflows/deploy-api.yml` | Push to `main` → build/push `ghcr.io/<owner>/erpkae-api:sha-<short>` → deploy via SSH → public smoke test → automatic rollback on failed smoke. |
+| `.github/workflows/backup-verify.yml` | Weekly scheduled restore drill: restore the latest replica + newest daily archive, verify both, boot the API on the restored copy and smoke it. |
 
 ## Server layout
 
@@ -219,22 +221,95 @@ note (cause, data-loss window, restore point, follow-up actions — see `docs/ru
 prefixes and `/data/evidence` are never cleaned up automatically. Never run `docker compose down -v`
 in production: it deletes the `erpkae-data` volume.
 
-## 5. Release and rollback (manual equivalent of the deploy workflow)
+## 5. Releases, rollback and GitHub Actions
+
+`deploy/scripts/release.sh` is the on-VPS release driver:
 
 ```bash
-# new image tag in /opt/erpkae/etc/.env (API_IMAGE=ghcr.io/project-computer/erpkae-api:sha-<short>)
-deploy/scripts/compose.sh pull api
-deploy/scripts/compose.sh stop api
-deploy/scripts/compose.sh run --rm --no-deps migrate    # one-off, bypasses Litestream
-deploy/scripts/compose.sh up -d --wait                  # starts api with the new image, waits for health
-deploy/scripts/smoke.sh https://api.<domain>
+deploy/scripts/release.sh deploy ghcr.io/project-computer/erpkae-api:sha-<short>
+deploy/scripts/release.sh rollback
 ```
 
-- Migrations are forward-only and must stay expand-only so the previous image can run on the new
-  schema. To roll back, put the previous tag back in `API_IMAGE`, run `up -d --wait`, and smoke
-  again. Never edit an applied migration.
-- Keep the last few images on disk (`docker image prune` is fine; do not remove recent `sha-*` tags).
-- Only one `api` container may run Litestream against the volume at a time.
+- `deploy <image>`: records the current `API_IMAGE` in `/opt/erpkae/etc/.previous_api_image`, writes
+  the new tag to `.env`, `compose pull api`, stops `api`, runs `migrate` in a one-off container,
+  then `compose up -d --wait`. If the pull fails the running API is untouched. If migrations or
+  startup/health fail, the previous image is restored and started automatically.
+- `rollback`: puts the recorded previous image back and starts it (`up -d --wait`). Used by the
+  deploy workflow when the public smoke test fails after a deploy.
+- Migrations are forward-only and must stay expand-only so the previous image can run on the newer
+  schema. Never edit an applied migration. Keep the last few images on disk (`docker image prune` is
+  fine; do not remove recent `sha-*` tags). Only one `api` container may run Litestream against the
+  volume at a time.
+
+### `.github/workflows/deploy-api.yml`
+
+On a push to `main` touching `apps/api/**`, `deploy/**` or the lockfile/workspace manifests (or
+manual `workflow_dispatch` from `main`):
+
+1. **Build** — builds `apps/api/Dockerfile` with `APP_COMMIT=<full sha>` and pushes
+   `ghcr.io/<owner>/erpkae-api:sha-<short sha>` to GHCR using `GITHUB_TOKEN` (the job needs
+   `packages: write`, already set).
+2. **Deploy** (`environment: production`) — validates configuration, opens SSH with the deploy key,
+   updates `/opt/erpkae/app` to `origin/main`, and runs `release.sh deploy <image>`.
+3. **Smoke** — runs `deploy/scripts/smoke.sh <API_BASE_URL> <WEB_BASE_URL>` from the runner with
+   `SMOKE_USERNAME`, `SMOKE_PASSWORD` and `SMOKE_ORIGIN=WEB_BASE_URL` (checks `/health`,
+   `demo:false`, security headers, cookie login/logout with the allowed Origin, `/api/projects`
+   `no-store`, and the Pages HTML + headers).
+4. **Rollback on failed smoke** — runs `release.sh rollback` and smokes the public endpoints again;
+   the workflow run stays failed so the owner is notified.
+
+GitHub configuration (Settings → Environments → `production` unless noted):
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `API_BASE_URL` | `https://api.<domain>` |
+| Variable | `WEB_BASE_URL` | `https://app.<domain>` |
+| Variable (optional) | `DEPLOY_APP_DIR` | `/opt/erpkae/app` (default) |
+| Variable (optional) | `DEPLOY_ETC_DIR` | `/opt/erpkae/etc` (default) |
+| Secret | `DEPLOY_HOST` | VPS hostname or IP |
+| Secret | `DEPLOY_USER` | `deploy` |
+| Secret | `DEPLOY_SSH_KEY` | private key of a dedicated deploy keypair; its public key goes into `/home/deploy/.ssh/authorized_keys` |
+| Secret | `DEPLOY_KNOWN_HOSTS` | `ssh-keyscan -t ed25519 <host>` output (pin the host key) |
+| Secret | `SMOKE_USERNAME` / `SMOKE_PASSWORD` | dedicated limited account (role `engineer` or `office`), also stored in the password manager |
+
+Repository-level configuration for the scheduled restore drill (not environment-scoped, so the
+weekly schedule is never blocked by environment reviewers):
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `LITESTREAM_BUCKET`, `LITESTREAM_ENDPOINT` | same R2 bucket and S3 endpoint as `api.env` |
+| Variable (optional) | `LITESTREAM_REGION`, `LITESTREAM_PATH`, `BACKUP_PREFIX` | defaults `auto`, `erpkae`, `erpkae-daily` |
+| Secret | `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` | R2 token (same as server; a read-only token for this bucket also works) |
+
+**First-time order:** merge/push to `main` once so the `build` job publishes the first image (the
+deploy job fails validation until the environment is configured), then on the VPS set `API_IMAGE`
+to that tag, `compose.sh up -d --wait`, create the admin and the dedicated smoke account, add the
+GitHub environment variables/secrets, and run the workflow with `workflow_dispatch`. Pages must
+already serve `WEB_BASE_URL`; otherwise the web part of the smoke test fails and triggers a
+rollback.
+
+### `.github/workflows/backup-verify.yml`
+
+Runs Mondays 03:30 UTC (after the 02:15 UTC daily backup) and on demand: restores the latest
+Litestream replica into a temp directory and runs `verify-db`; boots the API on that restored copy
+with `NODE_ENV=production` and runs the unauthenticated `smoke.sh` checks against it; downloads the
+newest daily archive, checks its `.sha256`, fails if it is older than 36 hours, and runs `verify-db`
+on it. Failures surface through GitHub's scheduled workflow notifications.
+
+Branch protection on `main` is enabled (Settings → Branches): a pull request is required, the checks
+`API · typecheck + tests`, `Web · design check, typecheck + build` and
+`API image · docker build (no push)` from `.github/workflows/ci.yml` must pass on an up-to-date
+branch, force pushes and deletions are blocked, and the rule is enforced for admins.
+
+### Manual release (fallback)
+
+```bash
+# publish/build the image elsewhere, then on the VPS:
+deploy/scripts/release.sh deploy ghcr.io/project-computer/erpkae-api:sha-<short>
+deploy/scripts/smoke.sh https://api.<domain> https://app.<domain>
+# on smoke failure:
+deploy/scripts/release.sh rollback
+```
 
 ## 6. Verified locally vs. still needs real providers
 
@@ -254,11 +329,16 @@ valid dummy tunnel token:
 - `db-verify.sh` (volume and host bind-mount paths, good and broken files), `fetch-archive`
   (`--list`, download, size check, wrong prefix/missing key errors), `smoke.sh` (API checks, cookie
   login/logout, origin rejection, wrong password; web header checks against a mock server).
+- `release.sh`: `deploy` switched the healthy container to the new tag with data intact; `rollback`
+  returned to the previous tag; a deploy whose image failed migrations restored the previous image
+  automatically and exited 1; a simulated pull failure left the running API untouched and exited 1
+  (local image tags were used with a local pull shim because GHCR is not reachable unpushed).
 
 Not yet verified here — needs the real accounts in `docs/production-plan.md` §13:
 
 - Real Cloudflare R2 (credentials, bucket, lifecycle), real Tunnel token and DNS routing.
 - Cloudflare Pages build with `VITE_API_BASE_URL`, custom domain, and production `_headers`/
   `_redirects` behavior.
-- GHCR push + SSH deploy workflow on a real VPS (`.github/workflows/deploy-api.yml`), systemd timer
-  on Ubuntu, and the external uptime / dead-man monitors.
+- `.github/workflows/deploy-api.yml` and `.github/workflows/backup-verify.yml` against real GHCR,
+  SSH, VPS, R2 and public endpoints (the YAML is syntactically valid but has not run end to end),
+  the systemd timer on Ubuntu, branch protection, and the external uptime / dead-man monitors.

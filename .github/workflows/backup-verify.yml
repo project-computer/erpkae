@@ -1,0 +1,131 @@
+name: Backup verify
+
+# Scheduled restore drill (production plan §9.1):
+#   1. restores the latest Litestream replica from the private bucket and verifies it
+#      (integrity, foreign keys, schema migrations, row counts);
+#   2. boots the API against the restored copy with NODE_ENV=production and runs the public smoke
+#      checks against it (no sign-in: the Secure cookie is not sent over plain HTTP in CI);
+#   3. downloads the newest daily archive, checks its SHA-256 and freshness (fails when older than
+#      36 hours) and verifies it with the same database checks.
+# Failures notify repository watchers through GitHub's scheduled workflow notifications.
+#
+# Required repository variables (Settings → Secrets and variables → Actions → Variables):
+#   LITESTREAM_BUCKET, LITESTREAM_ENDPOINT
+#   optional: LITESTREAM_REGION (default auto), LITESTREAM_PATH (default erpkae),
+#             BACKUP_PREFIX (default erpkae-daily)
+# Required repository secrets:
+#   LITESTREAM_ACCESS_KEY_ID, LITESTREAM_SECRET_ACCESS_KEY  (same R2 token as the server)
+
+on:
+  schedule:
+    - cron: '30 3 * * 1' # Mondays 03:30 UTC, after the 02:15 UTC daily backup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Restore latest replica and newest archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LITESTREAM_BUCKET: ${{ vars.LITESTREAM_BUCKET }}
+      LITESTREAM_ENDPOINT: ${{ vars.LITESTREAM_ENDPOINT }}
+      LITESTREAM_REGION: ${{ vars.LITESTREAM_REGION }}
+      LITESTREAM_PATH: ${{ vars.LITESTREAM_PATH }}
+      BACKUP_PREFIX: ${{ vars.BACKUP_PREFIX }}
+      LITESTREAM_ACCESS_KEY_ID: ${{ secrets.LITESTREAM_ACCESS_KEY_ID }}
+      LITESTREAM_SECRET_ACCESS_KEY: ${{ secrets.LITESTREAM_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install API production dependencies
+        run: pnpm install --frozen-lockfile --prod --filter @erpkae/api...
+
+      - name: Install Litestream
+        run: |
+          version=0.5.21
+          curl -fsSL "https://github.com/benbjohnson/litestream/releases/download/v${version}/litestream-${version}-linux-x86_64.tar.gz" -o /tmp/litestream.tgz
+          tar -xzf /tmp/litestream.tgz -C /tmp litestream
+          sudo install -m 0755 /tmp/litestream /usr/local/bin/litestream
+          litestream version
+
+      - name: Restore latest replica from the bucket and verify it
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/erpkae-restore"
+          mkdir -p "$work"
+          : "${LITESTREAM_BUCKET:?repository variable LITESTREAM_BUCKET is not set}"
+          : "${LITESTREAM_ENDPOINT:?repository variable LITESTREAM_ENDPOINT is not set}"
+          cat > "$work/litestream.yml" <<EOF
+          logging:
+            level: info
+            type: text
+          dbs:
+            - path: $work/restored.db
+              replica:
+                type: s3
+                bucket: "${LITESTREAM_BUCKET}"
+                path: "${LITESTREAM_PATH:-erpkae}"
+                endpoint: "${LITESTREAM_ENDPOINT}"
+                region: "${LITESTREAM_REGION:-auto}"
+                access-key-id: "${LITESTREAM_ACCESS_KEY_ID}"
+                secret-access-key: "${LITESTREAM_SECRET_ACCESS_KEY}"
+          EOF
+          litestream restore -config "$work/litestream.yml" -o "$work/restored.db" "$work/restored.db"
+          bun apps/api/scripts/verify-db.ts "$work/restored.db"
+
+      - name: Boot the API on the restored replica and run smoke checks
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/erpkae-restore"
+          DATABASE_PATH="$work/restored.db" NODE_ENV=production PORT=3900 HOST=127.0.0.1 \
+            WEB_ORIGIN=http://127.0.0.1:5173 bun apps/api/src/index.ts > "$work/api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3900/health >/dev/null 2>&1; then ready=1; break; fi
+            sleep 1
+          done
+          cat "$work/api.log"
+          [ "$ready" = 1 ] || { echo "API did not become ready on the restored database"; exit 1; }
+          sh deploy/scripts/smoke.sh http://127.0.0.1:3900
+
+      - name: Download newest daily archive, check checksum and freshness, verify it
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/erpkae-archive"
+          mkdir -p "$work"
+          bun apps/api/scripts/fetch-archive.ts --list | tee "$work/archives.txt"
+          latest=$(tail -n 1 "$work/archives.txt" | cut -f1)
+          [ -n "$latest" ] || { echo "no daily archive found in the bucket"; exit 1; }
+          bun apps/api/scripts/fetch-archive.ts "$latest" --out "$work"
+          base=$(basename "$latest")
+          ( cd "$work" && sha256sum -c "$base.sha256" )
+          bun apps/api/scripts/verify-db.ts "$work/$base"
+
+          stamp=$(printf '%s' "$base" | sed -E 's/^erpkae-([0-9]{4})([0-9]{2})([0-9]{2})-([0-9]{2})([0-9]{2})([0-9]{2}).*/\1-\2-\3 \4:\5:\6/')
+          created=$(date -u -d "$stamp" +%s)
+          age=$(( $(date -u +%s) - created ))
+          echo "newest daily archive: $latest (age: $((age / 3600))h $((age % 3600 / 60))m)"
+          if [ "$age" -gt $((36 * 3600)) ]; then
+            echo "newest daily archive is older than 36 hours: check the erpkae-backup timer on the VPS"
+            exit 1
+          fi

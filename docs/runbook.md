@@ -3,8 +3,9 @@
 > **Updated:** 2026-12-29. This runbook covers what is in the repository today. The runtime pieces
 > (API image, compose stack, Litestream → R2, restore / verify / smoke scripts) are built and were
 > exercised locally with Docker against an S3-compatible endpoint; **provisioning the real VPS,
-> Cloudflare R2/Tunnel/Pages and the deploy workflow are still pending** (see
-> [`production-plan.md`](./production-plan.md) and [`../deploy/README.md`](../deploy/README.md)).
+> Cloudflare R2/Tunnel/Pages and running the deploy / backup-verify workflows against them are still
+> pending** (see [`production-plan.md`](./production-plan.md) and
+> [`../deploy/README.md`](../deploy/README.md)).
 
 ## 1. Environments
 
@@ -221,6 +222,10 @@ to the tunnel. Then verify with smoke tests and a login. RTO target: under 1 hou
   `LITESTREAM_HEARTBEAT_URL` (Litestream pings every 5 minutes); a daily-backup ping URL in
   `BACKUP_PING_URL` (daily job pings on success and `<url>/fail` on failure). With R2 down the API
   keeps serving from the local database; fix credentials/network and confirm replication catches up.
+- Weekly restore drill: `.github/workflows/backup-verify.yml` (Mondays 03:30 UTC) restores the
+  latest replica and newest daily archive from the bucket, verifies both, boots the API on the
+  restored copy and smokes it; a failure notifies repository watchers through GitHub. Run it
+  manually with `gh workflow run backup-verify.yml` after changing R2 tokens or backup settings.
 
 ## 6. Configuration
 
@@ -258,22 +263,39 @@ password manager — never in git or the frontend. Templates: `deploy/.env.examp
 Locally: `pnpm --filter @erpkae/api test`, `pnpm typecheck`, `pnpm design:check`,
 `pnpm --filter @erpkae/web build`, and `docker build -f apps/api/Dockerfile -t erpkae-api:local .`.
 
-Still to add: branch protection on `main`, the deploy workflow, and the scheduled backup-verify
-workflow (see `production-plan.md` §9).
+Two more workflows are in the repository but have not run against real providers yet:
+
+- **`.github/workflows/deploy-api.yml`** — push to `main` (API/deploy paths) or manual dispatch from
+  `main`: builds and pushes `ghcr.io/<owner>/erpkae-api:sha-<short>`, then on the VPS pulls the new
+  image, stops `api`, runs `migrate`, starts the stack and waits for health (`release.sh deploy`),
+  runs the public `smoke.sh` with the dedicated smoke account and Origin, and rolls back to the
+  previous image (`release.sh rollback`) plus re-smokes when the smoke test fails.
+- **`.github/workflows/backup-verify.yml`** — Mondays 03:30 UTC and on demand: restores the latest
+  Litestream replica from the bucket and verifies it, boots the API on the restored copy with
+  `NODE_ENV=production` and runs the unauthenticated smoke checks, then downloads the newest daily
+  archive, checks its `.sha256` and that it is no more than 36 hours old, and verifies it.
+
+Required GitHub environment variables/secrets (`production`) and repository variables/secrets (for
+the restore drill) are listed in [`../deploy/README.md`](../deploy/README.md) §5.
+
+Branch protection on `main` is enabled: pull requests are required, the three `ci.yml` checks must
+pass on an up-to-date branch, force pushes and deletions are blocked, and the rule applies to
+admins too.
 
 ## 8. Deploy
 
-Runtime pieces are in place and documented in [`../deploy/README.md`](../deploy/README.md): image
-build, compose stack (`api` + `cloudflared`), first admin, daily backup timer, release/rollback
-steps, smoke test, restore procedures.
+Runtime and automation are in the repository and documented in
+[`../deploy/README.md`](../deploy/README.md): image build, compose stack (`api` + `cloudflared`),
+first admin, daily backup timer, `release.sh` deploy/rollback, smoke test, restore procedures, and
+the two workflows above. `release.sh` was exercised locally against the compose stack (deploy,
+rollback, automatic restore after a failed migration, pull failure leaves the API untouched).
 
-Still pending (needs the §13 decisions and provider accounts, plus the remaining Phase 3–4 work):
+Still pending (needs the §13 decisions and provider accounts):
 
-- provisioning the VPS, Cloudflare R2 bucket, Tunnel and Pages project;
-- `.github/workflows/deploy-api.yml` (build/push image to GHCR, SSH deploy, smoke, rollback) and the
-  scheduled restore-check workflow — until the workflow is live, use the manual release steps in
-  `deploy/README.md` §5;
-- branch protection on `main` (PR required, CI green);
+- provisioning the VPS, Cloudflare R2 bucket, Tunnel and Pages project, and setting the GitHub
+  environment variables/secrets;
+- a first real run of `deploy-api.yml` and `backup-verify.yml` against those providers (and systemd
+  timer verification on the VPS);
 - a Content-Security-Policy in `apps/web/public/_headers` once the production API origin is fixed
   (`connect-src` must name it).
 
