@@ -1,0 +1,185 @@
+name: Deploy API
+
+# Push to main → immutable image ghcr.io/<owner>/erpkae-api:sha-<short> → VPS via SSH:
+# pull, stop api, run migrations in a one-off container, start, wait for health; then run the
+# public smoke test. If the smoke test fails the previous image is restored and smoke-tested again.
+#
+# Required GitHub configuration (Settings → Environments → "production"; see deploy/README.md):
+#   Variables:        API_BASE_URL (https://api.<domain>), WEB_BASE_URL (https://app.<domain>)
+#                     optional DEPLOY_APP_DIR (/opt/erpkae/app), DEPLOY_ETC_DIR (/opt/erpkae/etc)
+#   Secrets:          DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key), DEPLOY_KNOWN_HOSTS
+#                     (output of `ssh-keyscan -t ed25519 <host>`), SMOKE_USERNAME, SMOKE_PASSWORD
+#                     (a dedicated limited account, role engineer or office)
+# The VPS must already have the repo at DEPLOY_APP_DIR, env files in DEPLOY_ETC_DIR, and a
+# read-only GHCR login (deploy/README.md §1-2). Deploys are only allowed from main.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'deploy/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: Build and push image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata
+        id: meta
+        run: |
+          owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          image="ghcr.io/${owner}/erpkae-api"
+          tag="sha-${GITHUB_SHA::7}"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Pushing ${image}:${tag}"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+          build-args: |
+            APP_COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to VPS
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.API_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate configuration
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          WEB_BASE_URL: ${{ vars.WEB_BASE_URL }}
+          DEPLOY_APP_DIR: ${{ vars.DEPLOY_APP_DIR }}
+          DEPLOY_ETC_DIR: ${{ vars.DEPLOY_ETC_DIR }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: |
+          missing=0
+          for name in API_BASE_URL WEB_BASE_URL; do
+            value="${!name:-}"
+            if [ -z "$value" ] || ! printf '%s' "$value" | grep -Eq '^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$'; then
+              echo "::error::Variable $name must be an https origin such as https://api.example.com (got: '${value}')"
+              missing=1
+            fi
+          done
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS SMOKE_USERNAME SMOKE_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Secret $name is not set in the 'production' environment"
+              missing=1
+            fi
+          done
+          for name in DEPLOY_APP_DIR DEPLOY_ETC_DIR; do
+            value="${!name:-}"
+            if [ -n "$value" ] && ! printf '%s' "$value" | grep -Eq '^/[A-Za-z0-9._/-]+$'; then
+              echo "::error::Variable $name must be an absolute path without spaces (got: '${value}')"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Configure SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/erpkae_deploy
+          chmod 600 ~/.ssh/erpkae_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host production
+            HostName ${DEPLOY_HOST}
+            User ${DEPLOY_USER}
+            IdentityFile ~/.ssh/erpkae_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Deploy on the VPS (pull, stop api, migrate, start, wait for health)
+        env:
+          IMAGE_REF: ${{ needs.build.outputs.image }}:${{ needs.build.outputs.tag }}
+          DEPLOY_APP_DIR: ${{ vars.DEPLOY_APP_DIR || '/opt/erpkae/app' }}
+          DEPLOY_ETC_DIR: ${{ vars.DEPLOY_ETC_DIR || '/opt/erpkae/etc' }}
+        run: |
+          # Variables are validated above and expanded on the runner on purpose to build the remote command.
+          # shellcheck disable=SC2029
+          ssh production "set -eu
+            cd '${DEPLOY_APP_DIR}'
+            git fetch --prune origin main
+            git checkout --force -B main origin/main
+            ERPKAE_ETC_DIR='${DEPLOY_ETC_DIR}' ./deploy/scripts/release.sh deploy '${IMAGE_REF}'"
+
+      - name: Smoke test public endpoints
+        id: smoke
+        env:
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          SMOKE_ORIGIN: ${{ vars.WEB_BASE_URL }}
+        run: ./deploy/scripts/smoke.sh "${{ vars.API_BASE_URL }}" "${{ vars.WEB_BASE_URL }}"
+
+      - name: Roll back to the previous image
+        id: rollback
+        if: failure() && steps.smoke.outcome == 'failure'
+        env:
+          DEPLOY_APP_DIR: ${{ vars.DEPLOY_APP_DIR || '/opt/erpkae/app' }}
+          DEPLOY_ETC_DIR: ${{ vars.DEPLOY_ETC_DIR || '/opt/erpkae/etc' }}
+        run: |
+          # shellcheck disable=SC2029
+          ssh production "set -eu
+            cd '${DEPLOY_APP_DIR}'
+            ERPKAE_ETC_DIR='${DEPLOY_ETC_DIR}' ./deploy/scripts/release.sh rollback"
+
+      - name: Smoke test after rollback
+        if: failure() && steps.smoke.outcome == 'failure' && steps.rollback.outcome == 'success'
+        env:
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          SMOKE_ORIGIN: ${{ vars.WEB_BASE_URL }}
+        run: ./deploy/scripts/smoke.sh "${{ vars.API_BASE_URL }}" "${{ vars.WEB_BASE_URL }}"

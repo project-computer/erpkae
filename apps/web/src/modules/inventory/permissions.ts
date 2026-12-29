@@ -2,5 +2,8 @@ import type { Role } from '@/modules/auth';
 
 export const INVENTORY_ROLES: Role[] = ['warehouse', 'office', 'admin'];
 
-/** Only office can create a fully priced material from the console. */
-export const canManageInventory = (role: Role) => role === 'office';
+/** Office creates a priced material and sets or changes prices. */
+export const canManagePrices = (role: Role) => role === 'office';
+
+/** Warehouse receives stock, both for new materials and against existing ones. */
+export const canReceiveStock = (role: Role) => role === 'warehouse';

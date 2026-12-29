@@ -12,6 +12,8 @@ erpkae/
 │  └─ api/      # Bun + ElysiaJS REST API + SQLite (bun:sqlite)
 ├─ packages/
 │  └─ design-tokens/  # แหล่งจริงของสี/ตัวอักษร/ระยะ (light + dark) ใช้ร่วม web และ mobile
+├─ deploy/      # Docker Compose (api + cloudflared), scripts (backup/restore/verify/smoke), systemd timer
+├─ docs/        # production-plan.md, runbook.md, hosting-costs.md
 ├─ DESIGN.md    # design system: direction, tokens, components, patterns, accessibility
 ├─ pnpm-workspace.yaml
 └─ README.md
@@ -87,7 +89,7 @@ pnpm design:check  # ตรวจ light/dark ครบคู่กัน + ค�
 | `ploy` | พลอย ศรีสมุทร | office (ออฟฟิศ) | ทั้งหมด |
 | `krit` | กฤษณ์ ธนวัฒน์ | admin (ผู้บริหาร) | ทั้งหมด |
 
-- บัญชีเดโมถูก seed เฉพาะโหมด dev (`NODE_ENV !== 'production'`) และปุ่มบัญชีเดโมในหน้า login แสดงเฉพาะ dev build
+- บัญชีเดโมถูก seed เฉพาะเมื่อ `NODE_ENV !== 'production'` (หรือตั้ง `SEED_DEMO=true` อย่างชัดเจน) และปุ่มบัญชีเดโมในหน้า login แสดงเมื่อ `/health` บอกว่าฐานข้อมูลนี้เป็นข้อมูลเดโมเท่านั้น
 
 ## บทบาทและสิทธิ์ (RBAC)
 
@@ -101,19 +103,24 @@ pnpm design:check  # ตรวจ light/dark ครบคู่กัน + ค�
 | รับวัสดุเข้าคลัง / เพิ่มวัสดุใหม่ (รอตั้งราคา) | – | ✅ | – | – |
 | เพิ่มหมวดงาน / เพิ่มวัสดุใหม่พร้อมราคา / แก้ราคา | – | – | ✅ | – |
 | อัปเดต % ความคืบหน้า | ✅ | – | – | – |
+| จัดการผู้ใช้ (เพิ่ม / รีเซ็ตรหัสผ่าน / ปิดใช้งาน) | – | – | – | ✅ |
 
 - วัสดุที่ Warehouse เพิ่มใหม่จะยังไม่มีราคา (สถานะ "รอตั้งราคา") และจะเบิกไม่ได้จนกว่า Office จะตั้งราคาให้
+- หน้า "ผู้ใช้งาน" (`/users`) สำหรับ admin: เพิ่มผู้ใช้พร้อมรหัสผ่านเริ่มต้น (แสดงครั้งเดียว), รีเซ็ตรหัสผ่าน (ผู้ใช้ถูกออกจากระบบทุกอุปกรณ์), ปิด/เปิดใช้งานบัญชี — บัญชีไม่ถูกลบเพื่อให้ประวัติยังอ้างอิงผู้ทำรายการได้
 
 กติกาความปลอดภัย:
 
-- ทุก endpoint ใต้ `/api` ยกเว้น `/api/auth/login` ต้องมี `Authorization: Bearer <token>` (401 ถ้าไม่มี/หมดอายุ, 403 ถ้า role ไม่มีสิทธิ์, 429 ถ้า login ผิดบ่อยเกินกำหนด)
-- ราคาต่อหน่วย/มูลค่าใบเบิก/ต้นทุนถูกตัดออกจาก response ที่ API ตาม role ทุก endpoint (รวมถึง response ของ create/approve/issue) ไม่ใช่แค่ซ่อนฝั่ง client — engineer/warehouse ได้เฉพาะ `remainingBudget` ไม่ได้รับ `budget`/`actualCost`/`unitPrice`/`snapshotPrice`/`totalCost`
+- ทุก endpoint ใต้ `/api` ยกเว้น `/api/auth/login` ต้องมี session: เว็บใช้คุกกี้ `erp_session` แบบ `HttpOnly; SameSite=Lax` (และ `Secure` เมื่อ `NODE_ENV=production`) — ไม่มี token เก็บใน `localStorage`; client ที่ไม่ใช่เบราว์เซอร์ส่ง `Authorization: Bearer <token>` ได้ (401 ถ้าไม่มี/หมดอายุ, 403 ถ้า role ไม่มีสิทธิ์, 429 ถ้า login ผิดบ่อยเกินกำหนด)
+- ราคาต่อหน่วย/มูลค่าใบเบิก/ต้นทุนถูกตัดออกจาก response ที่ API ตาม role ทุก endpoint (รวมถึง response ของ create/approve/issue) ไม่ใช่แค่ซ่อนฝั่ง client — engineer/warehouse ได้เฉพาะ `remainingBudgetSatang` ไม่ได้รับ `budgetSatang`/`actualCostSatang`/`unitPriceSatang`/`snapshotPriceSatang`/`totalCostSatang`/`itemUnitPriceSatang`
+- จำนวนเงินทั้งหมดเป็นจำนวนเต็มหน่วย**สตางค์** (1 บาท = 100 สตางค์) ตั้งแต่ DB ถึง API (`*Satang`); ฝั่งเว็บแปลงเป็นบาทเฉพาะตอนกรอกและแสดงผล — ไม่มีการคำนวณเงินด้วยทศนิยม
 - การเบิกเกินงบคิดรวมใบเบิกที่ยังไม่จ่ายของหมวดงานนั้นด้วย เพื่อกันการแบ่งใบเบิกเพื่อเลี่ยงการอนุมัติของ Admin
-- session เก็บใน SQLite แบบ hash (SHA-256) อายุ 7 วัน; `POST /api/auth/password` เปลี่ยนรหัสผ่านและเพิกถอน session อื่นทั้งหมด
+- session เก็บใน SQLite แบบ hash (SHA-256) อายุ 7 วัน; `POST /api/auth/password` เปลี่ยนรหัสผ่านและเพิกถอน session อื่นทั้งหมด; การปิดใช้งานหรือรีเซ็ตรหัสผ่านของผู้ใช้จะเพิกถอน session ของผู้นั้นทันที
 - login ผิดถูกจำกัดจำนวนครั้งต่อ IP และต่อผู้ใช้ (in-memory) และไม่บอกว่า username มีอยู่จริงหรือไม่
-- CORS อนุญาตเฉพาะ origin ใน `WEB_ORIGIN` (ค่าเริ่มต้น `http://localhost:5173`) และ API ฟังเฉพาะ `127.0.0.1` (ค่าเริ่มต้น)
-- เมื่อ `NODE_ENV=production` จะไม่ seed บัญชีเดโม แต่จะสร้าง admin คนแรกจาก `ADMIN_USERNAME`/`ADMIN_PASSWORD` (ถ้ามี) แทน
-- เว็บเก็บ token ใน `localStorage` (เดโม – production ควรใช้ httpOnly cookie)
+- CORS อนุญาตเฉพาะ origin ใน `WEB_ORIGIN` (ค่าเริ่มต้น `http://localhost:5173`) และคำขอที่เปลี่ยนข้อมูลจาก origin อื่นถูกปฏิเสธ; API ฟังเฉพาะ `127.0.0.1` (ค่าเริ่มต้น)
+- API ตอบ `Cache-Control: no-store` ทุก response ใต้ `/api`, ซ่อนรายละเอียด internal error (ส่งกลับแค่ `requestId`), และไม่บันทึก request body ที่มีรหัสผ่าน
+- เมื่อ `NODE_ENV=production` จะไม่ seed บัญชีเดโม — admin คนแรกสร้างด้วย `ADMIN_USERNAME`/`ADMIN_PASSWORD` หรือคำสั่ง `bun run create-user` (ดู [docs/runbook.md](docs/runbook.md))
+- ทุกการกระทำสำคัญถูกบันทึกใน `audit_log` (ใคร ทำอะไร กับ entity ไหน เมื่อไร) อ่านได้ที่ `GET /api/audit` (admin/office)
+- schema ถูกจัดการด้วย migrations แบบมีเลขลำดับ + checksum (`apps/api/migrations/`) และ apply อัตโนมัติตอนเริ่ม API
 - แอปมือถือยังเป็นเดโมข้อมูลในเครื่อง (Zustand) ยังไม่ได้ต่อ API/auth
 
 ## สถานะใบเบิก (Requisition)
@@ -127,13 +134,13 @@ pnpm design:check  # ตรวจ light/dark ครบคู่กัน + ค�
 
 กติกาสำคัญ:
 
-- ใบเบิกเก็บ `snapshotPrice` (ราคาทุน ณ วันที่เบิก) เพื่อไม่ให้ต้นทุนเปลี่ยนย้อนหลังเมื่อราคาวัสดุถูกแก้
-- `totalCost = qty × snapshotPrice` จะถูกบวกเข้า `actualCost` ของหมวดงานเมื่อ Warehouse กดยืนยันจ่ายของเท่านั้น
+- ใบเบิกเก็บ `snapshotPriceSatang` (ราคาทุน ณ วันที่เบิก) เพื่อไม่ให้ต้นทุนเปลี่ยนย้อนหลังเมื่อราคาวัสดุถูกแก้
+- `totalCostSatang = qty × snapshotPriceSatang` จะถูกบวกเข้า `actualCostSatang` ของหมวดงานเมื่อ Warehouse กดยืนยันจ่ายของเท่านั้น
 - ผู้ใช้ที่ไม่มีสิทธิ์ (นายช่าง, Warehouse) จะไม่เห็นราคาต่อหน่วย/มูลค่าใบเบิก แต่ยังเห็นงบคงเหลือของหมวดงาน
 
 ## เริ่มต้นใช้งาน
 
-ต้องมี Node.js เวอร์ชัน LTS (22/24) และ pnpm; API ใช้ Bun
+ต้องมี Node.js 24 (`.nvmrc`), pnpm 12.0.0 (`packageManager` ใน `package.json`) และ Bun 1.4.1 (`.bun-version`); ส่วน production ใช้ Docker (ดู [deploy/README.md](deploy/README.md))
 
 ```bash
 pnpm install
@@ -158,9 +165,22 @@ pnpm mobile        # หรือ pnpm mobile:android / pnpm mobile:ios
 | `HOST` | `127.0.0.1` | อินเทอร์เฟซที่ฟัง (ตั้ง `0.0.0.0` เมื่อต้องการให้เครื่องอื่นในเครือข่ายเข้า) |
 | `WEB_ORIGIN` | `http://localhost:5173` | origin ที่อนุญาตผ่าน CORS (คั่นหลายค่าด้วย `,`) |
 | `DATABASE_PATH` | `apps/api/data/erpkae.db` | ตำแหน่งไฟล์ SQLite |
-| `NODE_ENV` | – | `production` = ปิดการ seed บัญชีเดโม |
-| `SEED_DEMO_USERS` | – | `true` = บังคับ seed บัญชีเดโมแม้เป็น production |
+| `NODE_ENV` | – | `production` = ปิดการ seed บัญชีเดโม + บังคับคุกกี้ `Secure` |
+| `SEED_DEMO` | – | `true` = ยอมให้ seed บัญชีเดโม/ข้อมูลตัวอย่างแม้เป็น production (ใช้เฉพาะเดโม/preview) |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_NAME` | – | สร้าง admin คนแรกเมื่อไม่มีผู้ใช้และไม่ได้ seed เดโม (รหัสผ่านอย่างน้อย 8 ตัว) |
+| `APP_COMMIT` | – | commit ของ image ที่ build (แสดงใน `/health`) |
+
+## คำสั่งที่ใช้บ่อย (API, ใน `apps/api`)
+
+| คำสั่ง | หน้าที่ |
+| --- | --- |
+| `bun run test` | integration tests ทั้งหมด (ใช้ SQLite ชั่วคราว ไม่แตะ DB จริง — ดู `bunfig.toml`/`tests/setup.ts`) |
+| `bun run typecheck` | ตรวจ TypeScript |
+| `bun run db:migrate` | apply migration ที่ยังไม่ถูกใช้ แล้ว گزارشสถานะ schema |
+| `bun run db:backup` | สำรองข้อมูลแบบตรวจสอบแล้ว (`VACUUM INTO` + integrity/foreign key check + row count + `.sha256` + retention) |
+| `bun run db:verify -- <file.db>` | ตรวจไฟล์ SQLite (integrity, foreign key, migrations, จำนวนแถว) — exit 0 เมื่อผ่านทุกข้อ |
+| `bun run create-user -- <username> <name> <role> [password]` | สร้าง/ซ่อมบัญชี (admin คนแรก, รีเซ็ตรหัส, เปิดใช้งานอีกครั้ง) — ไม่ใส่รหัสผ่านจะสุ่มและแสดงครั้งเดียว |
+| `bun run seed:demo` | ใส่บัญชีเดโม + ข้อมูลตัวอย่างลง DB ว่างเท่านั้น (ห้ามใช้กับข้อมูลจริง) |
 
 ## หมายเหตุเดโม
 
@@ -168,3 +188,4 @@ pnpm mobile        # หรือ pnpm mobile:android / pnpm mobile:ios
 - ใช้ `bun:sqlite` ของ Bun โดยตรง ไม่มี dependency ฐานข้อมูลเพิ่ม (zero-dependency data layer)
 - การซ่อนราคาทุน/ต้นทุนบังคับที่ API ตาม role (ดูหัวข้อความปลอดภัยด้านบน)
 - ข้อมูลโครงการ/วัสดุ/ใบเบิกเริ่มต้นเป็นข้อมูลตัวอย่าง
+- วิธี deploy / backup / restore / จัดการบัญชีบน production: [deploy/README.md](deploy/README.md) (Docker image + compose + Litestream → R2 + scripts), [docs/runbook.md](docs/runbook.md) และ [docs/production-plan.md](docs/production-plan.md)

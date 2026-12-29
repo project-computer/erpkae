@@ -6,7 +6,13 @@
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "db:migrate": "bun src/migrate.ts",
+    "db:backup": "bun scripts/backup.ts",
+    "db:verify": "bun scripts/verify-db.ts",
+    "create-user": "bun scripts/create-user.ts",
+    "seed:demo": "bun scripts/seed-demo.ts"
   },
   "dependencies": {
     "@elysiajs/cors": "^1.4.3",

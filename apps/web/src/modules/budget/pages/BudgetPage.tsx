@@ -1,37 +1,42 @@
 import { useMemo, useState } from 'react';
 import { canSeePrice, useAuth } from '@/modules/auth';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
-import { btn } from '@/shared/components/ui/styles';
+import { PANEL, PANEL_BODY, btn } from '@/shared/components/ui/styles';
 import { useToast } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
-import { daysText, percent } from '@/shared/utils/format';
+import { percent } from '@/shared/utils/format';
 import { AddTaskDialog } from '../components/AddTaskDialog';
 import { BudgetSummary, type BudgetTotals } from '../components/BudgetSummary';
 import { BudgetTable } from '../components/BudgetTable';
-import { useProjects, useUpdateProgress } from '../hooks/useProjects';
-import { canAddTask as canAddTaskFor } from '../permissions';
+import { CreateProjectDialog } from '../components/CreateProjectDialog';
+import { ProjectContext } from '../components/ProjectContext';
+import { useSelectedProject, useUpdateProgress } from '../hooks/useProjects';
+import { canAddTask as canAddTaskFor, canCreateProject as canCreateProjectFor } from '../permissions';
 
 export function BudgetPage() {
   const { user } = useAuth();
-  const projectsQuery = useProjects();
+  const { project, projects, select, isLoading, error, refetch } = useSelectedProject();
   const updateProgress = useUpdateProgress();
   const { notify } = useToast();
-  const [open, setOpen] = useState(false);
+  const [taskOpen, setTaskOpen] = useState(false);
+  const [projectOpen, setProjectOpen] = useState(false);
 
   const role = user?.role ?? 'engineer';
   const seePrice = canSeePrice(role);
-  const project = projectsQuery.data?.[0];
   const canAdd = canAddTaskFor(role);
+  const canCreate = canCreateProjectFor(role);
 
   const summary = useMemo<BudgetTotals>(() => {
     const tasks = project?.tasks ?? [];
-    const total = tasks.reduce((s, t) => s + (t.budget ?? 0), 0);
-    const actual = tasks.reduce((s, t) => s + (t.actualCost ?? 0), 0);
+    const budgetSatang = tasks.reduce((s, t) => s + (t.budgetSatang ?? 0), 0);
+    const actualSatang = tasks.reduce((s, t) => s + (t.actualCostSatang ?? 0), 0);
     return {
-      budget: total,
-      actual,
-      remaining: tasks.reduce((s, t) => s + t.remainingBudget, 0),
-      percent: percent(actual, total),
+      budgetSatang,
+      actualSatang,
+      remainingSatang: tasks.reduce((s, t) => s + t.remainingBudgetSatang, 0),
+      percent: percent(actualSatang, budgetSatang),
       progress:
         tasks.length > 0
           ? Math.round(tasks.reduce((s, t) => s + t.progress, 0) / tasks.length)
@@ -47,38 +52,71 @@ export function BudgetPage() {
     }
   };
 
+  // A fresh installation has no project yet; nothing below makes sense until office creates one.
+  const noProjects = !isLoading && !error && projects.length === 0;
+
   return (
     <>
       <PageHeader
         title="งบประมาณ"
-        context={
+        context={<ProjectContext />}
+        actions={
           <>
-            <span>{project?.name ?? 'โครงการ'}</span>
-            <span className="opacity-50">·</span>
-            <span>{daysText(project?.remainingDays)}</span>
+            {canCreate && (
+              <button
+                type="button"
+                className={noProjects ? btn('primary') : btn('secondary')}
+                onClick={() => setProjectOpen(true)}
+              >
+                สร้างโครงการ
+              </button>
+            )}
+            {canAdd && project && (
+              <button type="button" className={btn('primary')} onClick={() => setTaskOpen(true)}>
+                เพิ่มหมวดงาน
+              </button>
+            )}
           </>
         }
-        actions={
-          canAdd && project ? (
-            <button type="button" className={btn('primary')} onClick={() => setOpen(true)}>
-              เพิ่มหมวดงาน
-            </button>
-          ) : undefined
-        }
       />
 
-      <BudgetSummary summary={summary} canSeePrice={seePrice} />
+      {error ? (
+        <ErrorState
+          className="mt-6"
+          message={errorMessage(error, 'โหลดโครงการไม่สำเร็จ')}
+          onRetry={() => void refetch()}
+        />
+      ) : noProjects ? (
+        <section className={`${PANEL} mt-6`} aria-label="โครงการ">
+          <div className={PANEL_BODY}>
+            <EmptyState
+              title="ยังไม่มีโครงการ"
+              text={canCreate ? 'สร้างโครงการแรกเพื่อเริ่มวางงบประมาณ' : 'รอออฟฟิศสร้างโครงการแรก'}
+            />
+          </div>
+        </section>
+      ) : (
+        <>
+          <BudgetSummary summary={summary} canSeePrice={seePrice} />
 
-      <BudgetTable
-        project={project}
-        role={role}
-        canSeePrice={seePrice}
-        loading={projectsQuery.isLoading}
-        busy={updateProgress.isPending}
-        onUpdateProgress={(taskId, delta) => void handleUpdateProgress(taskId, delta)}
+          <BudgetTable
+            project={project}
+            role={role}
+            canSeePrice={seePrice}
+            loading={isLoading}
+            busy={updateProgress.isPending}
+            onUpdateProgress={(taskId, delta) => void handleUpdateProgress(taskId, delta)}
+          />
+        </>
+      )}
+
+      <AddTaskDialog open={taskOpen} projectId={project?.id} onClose={() => setTaskOpen(false)} />
+
+      <CreateProjectDialog
+        open={projectOpen}
+        onClose={() => setProjectOpen(false)}
+        onCreated={(created) => select(created.id)}
       />
-
-      <AddTaskDialog open={open} projectId={project?.id} onClose={() => setOpen(false)} />
     </>
   );
 }

@@ -1,0 +1,16 @@
+# Keep LF in the repository and in every checkout, whatever the OS.
+* text=auto eol=lf
+
+# Shell scripts run inside Linux containers: CRLF would break them.
+*.sh text eol=lf
+
+# Binary files are never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.woff binary
+*.woff2 binary

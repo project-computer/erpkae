@@ -1,5 +1,4 @@
 import type { Project } from '@/modules/budget';
-import type { InventoryItem } from '@/modules/inventory';
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import {
   CONFIRM_ROW,
@@ -15,8 +14,8 @@ export type ConfirmState = { kind: RequisitionAction; req: Requisition };
 
 type Props = {
   confirm: ConfirmState | null;
+  /** The project the requisition belongs to; supplies the task budget that issuing will change. */
   project?: Project;
-  inventory: InventoryItem[];
   canSeePrice: boolean;
   busy: boolean;
   error: string | null;
@@ -28,19 +27,18 @@ type Props = {
 export function RequisitionConfirmDialog({
   confirm,
   project,
-  inventory,
   canSeePrice,
   busy,
   error,
   onConfirm,
   onCancel,
 }: Props) {
-  const confirmItem = inventory.find((i) => i.id === confirm?.req.itemId);
+  // Stock comes with the requisition itself, so it is the figure the API will check against.
   const confirmTask = project?.tasks.find((t) => t.id === confirm?.req.taskId);
-  const stockAfter = (confirmItem?.stock ?? 0) - (confirm?.req.qty ?? 0);
+  const stockAfter = (confirm?.req.itemStock ?? 0) - (confirm?.req.qty ?? 0);
   const budgetAfter =
-    confirmTask && confirm?.req.totalCost != null
-      ? confirmTask.remainingBudget - confirm.req.totalCost
+    confirmTask && confirm?.req.totalCostSatang != null
+      ? confirmTask.remainingBudgetSatang - confirm.req.totalCostSatang
       : null;
 
   const confirmMeta =
@@ -86,7 +84,7 @@ export function RequisitionConfirmDialog({
               <div className={CONFIRM_ROW}>
                 <span className="text-sub">มูลค่า</span>
                 <span className={`${MONO} text-right font-semibold`}>
-                  {moneyOrDash(confirm.req.totalCost)}
+                  {moneyOrDash(confirm.req.totalCostSatang)}
                 </span>
               </div>
             )}

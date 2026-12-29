@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { User } from '@/modules/auth';
-import { getToken } from '@/shared/lib/apiClient';
 
 interface AuthState {
   user: User | null;
@@ -13,7 +12,9 @@ interface AuthState {
 /** Client-only session state; server data lives in TanStack Query. */
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
-  checking: Boolean(getToken()),
+  // The session is an HttpOnly cookie that script cannot see, so the app always starts by asking
+  // the API (`GET /api/auth/me`) before it decides between the console and the login card.
+  checking: true,
   setUser: (user) => set({ user }),
   setChecking: (checking) => set({ checking }),
   reset: () => set({ user: null, checking: false }),

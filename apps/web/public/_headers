@@ -1,0 +1,12 @@
+# Cloudflare Pages response headers. A Content-Security-Policy is added once the production
+# API origin is known (connect-src must name it); the API origin is documented in docs/runbook.md.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+
+# Vite emits content-hashed files under /assets: safe to cache forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

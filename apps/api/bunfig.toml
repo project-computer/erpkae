@@ -1,0 +1,4 @@
+# Bun configuration for `bun test`. The API has no other runtime config file.
+[test]
+# Points the API at a throwaway database before any module opens one.
+preload = ["./tests/setup.ts"]

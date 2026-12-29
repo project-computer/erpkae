@@ -1,0 +1,13 @@
+.git
+.github
+**/node_modules
+**/dist
+**/.expo
+apps/api/data
+apps/api/tests
+docs
+deploy
+**/.env
+**/.env.*
+**/api.env
+*.md

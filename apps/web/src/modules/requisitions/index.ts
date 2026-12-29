@@ -5,15 +5,16 @@ export { RequisitionDetail } from './components/RequisitionDetail';
 export { RequisitionQueue } from './components/RequisitionQueue';
 export { StatusPill } from './components/StatusPill';
 export { WorkflowSteps } from './components/WorkflowSteps';
-export { REQUISITION_FILTERS, REQUISITION_STATUS } from './constants';
+export { DEFAULT_FILTER, REQUISITION_FILTERS, REQUISITION_STATUS } from './constants';
 export type { RequisitionFilter } from './constants';
 export {
   requisitionKeys,
   useApproveRequisition,
   useCreateRequisition,
   useIssueRequisition,
-  useRejectRequisition,
+  useRequisition,
   useRequisitions,
+  useRejectRequisition,
 } from './hooks/useRequisitions';
 export { RequisitionsPage } from './pages/RequisitionsPage';
 export {
@@ -27,5 +28,9 @@ export type {
   CreateRequisitionInput,
   Requisition,
   RequisitionAction,
+  RequisitionCounts,
+  RequisitionListParams,
+  RequisitionPage,
+  ReqListStatus,
   ReqStatus,
 } from './types';

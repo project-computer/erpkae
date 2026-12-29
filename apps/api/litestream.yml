@@ -1,0 +1,33 @@
+# Litestream replication for the ERPKAE SQLite database (v0.5.x config format).
+# Only the api container replicates; one-off containers override the entrypoint.
+# ${VAR} references are expanded from the container environment (deploy/api.env).
+logging:
+  level: info
+  type: json
+
+# Sync within about a second of each commit: RPO stays well under one minute.
+sync-interval: 1s
+
+# Keep 30 days of point-in-time history. Durations are hours (days are not supported).
+snapshot:
+  interval: 24h
+  retention: 720h
+
+# An external monitor (healthchecks.io or similar) alerts when these pings stop.
+heartbeat-url: ${LITESTREAM_HEARTBEAT_URL}
+heartbeat-interval: 5m
+
+dbs:
+  - path: ${DATABASE_PATH}
+    monitor-interval: 1s
+    # Fresh volume: restore the latest replica before the API opens the database.
+    # A first-ever start with no replica proceeds normally and creates a new database.
+    restore-if-db-not-exists: true
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_BUCKET}
+      path: ${LITESTREAM_PATH:-erpkae}
+      endpoint: ${LITESTREAM_ENDPOINT}
+      region: ${LITESTREAM_REGION:-auto}
+      access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+      secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}

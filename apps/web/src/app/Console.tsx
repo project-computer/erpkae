@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChangePasswordDialog, ROLE_LABEL, useAuth } from '@/modules/auth';
-import { useProjects } from '@/modules/budget';
-import { useInventory } from '@/modules/inventory';
-import { useRequisitions, type Requisition } from '@/modules/requisitions';
+import { useSelectedProject } from '@/modules/budget';
+import { useRequisitions } from '@/modules/requisitions';
 import { ToastStack } from '@/shared/components/ui/Toast';
+import { useHealth } from '@/shared/hooks/useHealth';
 import { AppShell } from '@/shared/layouts/AppShell';
+import { errorMessage } from '@/shared/lib/errors';
 import { NavigationProvider } from '@/shared/lib/navigation';
 import type { NavItem } from '@/shared/types/navigation';
 import { useTheme } from './providers/ThemeProvider';
 import { appRoutes, defaultRoute, useAppRouter } from './router';
-
-const EMPTY_REQUISITIONS: Requisition[] = [];
 
 /** Authenticated application: route guard, navigation, global query state and page outlet. */
 export function Console() {
@@ -18,9 +17,14 @@ export function Console() {
   const { mode, setMode } = useTheme();
   const { location, route, navigate } = useAppRouter();
   const [passwordOpen, setPasswordOpen] = useState(false);
-  const projectsQuery = useProjects();
-  const inventoryQuery = useInventory();
-  const requisitionsQuery = useRequisitions();
+  const { project, error: projectsError, refetch: refetchProjects } = useSelectedProject();
+  const projectId = project?.id;
+  // The badge only needs the open count, which comes back with every list call: ask for one row.
+  const openQuery = useRequisitions(
+    { projectId, status: 'open', limit: 1 },
+    { enabled: projectId !== undefined }
+  );
+  const { health, online, refresh: refreshHealth } = useHealth();
 
   const role = user?.role ?? 'engineer';
   const allowedRoutes = useMemo(
@@ -35,13 +39,7 @@ export function Console() {
     if (!canViewRoute) navigate(fallbackRoute.path, { replace: true });
   }, [canViewRoute, fallbackRoute.path, navigate]);
 
-  const pendingCount = useMemo(
-    () =>
-      (requisitionsQuery.data ?? EMPTY_REQUISITIONS).filter(
-        (r) => r.status === 'pending_admin' || r.status === 'pending_warehouse'
-      ).length,
-    [requisitionsQuery.data]
-  );
+  const pendingCount = openQuery.data?.counts.open ?? 0;
 
   const nav: NavItem[] = useMemo(
     () =>
@@ -56,20 +54,12 @@ export function Console() {
     [allowedRoutes, pendingCount]
   );
 
-  const queryError = requisitionsQuery.error ?? projectsQuery.error ?? inventoryQuery.error;
-  const error = queryError
-    ? queryError instanceof Error
-      ? queryError.message
-      : 'โหลดข้อมูลไม่สำเร็จ'
-    : null;
+  const queryError = projectsError ?? openQuery.error;
+  const error = queryError ? errorMessage(queryError, 'โหลดข้อมูลไม่สำเร็จ') : null;
 
   const retry = useCallback(() => {
-    void Promise.all([
-      projectsQuery.refetch(),
-      inventoryQuery.refetch(),
-      requisitionsQuery.refetch(),
-    ]);
-  }, [projectsQuery, inventoryQuery, requisitionsQuery]);
+    void Promise.all([refetchProjects(), openQuery.refetch(), refreshHealth()]);
+  }, [refetchProjects, openQuery, refreshHealth]);
 
   if (!user) return null;
 
@@ -88,6 +78,7 @@ export function Console() {
           onThemeMode={setMode}
           error={error}
           onRetry={retry}
+          api={{ online, demo: health ? health.demo : null }}
         >
           <Page />
         </AppShell>
