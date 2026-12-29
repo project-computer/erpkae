@@ -280,8 +280,22 @@ password manager — never in git or the frontend. Templates: `deploy/.env.examp
 All GitHub Actions are pinned to full commit SHAs (with the release tag in a comment), checkouts use
 `persist-credentials: false`, and workflow permissions are least-privilege per job. Dependabot
 (`.github/dependabot.yml`) sends grouped weekly update PRs for npm/pnpm, GitHub Actions and Docker
-images. Repository security features enabled: Dependabot alerts + security updates, secret scanning
-and push protection.
+images with a 7-day cooldown. Repository security features enabled: Dependabot alerts + security
+updates, secret scanning and push protection.
+
+Supply-chain guardrails in `pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (new releases must be 7
+days old; strict, so resolution fails rather than silently falling back), `trustPolicy: no-downgrade`
+(no loss of publish trust/provenance) and `blockExoticSubdeps: true` (transitive deps only from
+trusted registries). `.npmrc` mirrors `min-release-age=7` for npm-compatible tools. Versions resolved
+on 2026-12-29 that are younger than the cutoff are pinned in `minimumReleaseAgeExclude` (exact
+versions or versioned binding globs) and should be removed once they age out. Run Semgrep locally on
+demand (not a required CI check because rule-pack downloads are slow):
+
+```bash
+docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep semgrep scan \
+  --config p/typescript --config p/react --config p/nodejs \
+  --config p/owasp-top-ten --config p/secrets --metrics=off
+```
 
 Locally: `pnpm --filter @erpkae/api test`, `pnpm typecheck`, `pnpm design:check`, `pnpm run lint`,
 `pnpm run knip`, `pnpm --filter @erpkae/web build`, and

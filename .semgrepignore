@@ -1,0 +1,8 @@
+# Generated, vendored or tool-only files Semgrep should not scan.
+.agents/
+node_modules/
+**/node_modules/
+**/dist/
+apps/mobile/.expo/
+apps/api/data/
+pnpm-lock.yaml

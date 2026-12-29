@@ -7,6 +7,13 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # Mirror the workspace minimumReleaseAge policy (pnpm 7 days): let new releases age before
+    # opening update PRs so a compromised fresh release is not pulled in by automation.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 7
     commit-message:
       prefix: chore(deps)
     groups:
@@ -35,6 +42,8 @@ updates:
     groups:
       github-actions:
         patterns: ['*']
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: docker
     directory: /apps/api
@@ -43,6 +52,8 @@ updates:
       day: monday
     commit-message:
       prefix: build(deps)
+    cooldown:
+      default-days: 7
     ignore:
       # Runtime majors (Node LTS, Debian stable, Bun) are upgraded deliberately with CI + Docker verification.
       - dependency-name: node
@@ -52,10 +63,5 @@ updates:
       - dependency-name: oven/bun
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
-  - package-ecosystem: docker
-    directory: /deploy
-    schedule:
-      interval: weekly
-      day: monday
-    commit-message:
-      prefix: build(deps)
+  # deploy/compose.yaml is not scanned by Dependabot (it only reads Dockerfiles and Kubernetes
+  # YAML); bump the cloudflared image there manually when updating deployment tooling.
