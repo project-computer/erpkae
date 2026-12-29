@@ -1,0 +1,123 @@
+# Production stack for the ERP API on one VPS (see deploy/README.md).
+#
+# State lives outside this directory:
+#   /opt/erpkae/etc/.env       API_IMAGE, TUNNEL_TOKEN      (chmod 600)
+#   /opt/erpkae/etc/api.env    API + Litestream + R2 secrets (chmod 600)
+#   volume erpkae-data         /data/erpkae.db, Litestream state, local backups
+#
+#   docker compose --project-directory /opt/erpkae/etc \
+#     -f /opt/erpkae/app/deploy/compose.yaml --env-file /opt/erpkae/etc/.env up -d
+#
+# Only the `api` service runs Litestream. The "jobs" profile holds one-off containers
+# (migrate, create-user, daily-backup, db-verify, ops); they never start with `up`.
+
+name: erpkae
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-api-job: &api-job
+  profiles: ["jobs"]
+  image: ${API_IMAGE:?set API_IMAGE in .env}
+  restart: "no"
+  env_file:
+    - api.env
+  environment:
+    NODE_ENV: production
+    DATABASE_PATH: /data/erpkae.db
+    LITESTREAM_CONFIG: /etc/litestream.yml
+  volumes:
+    - erpkae-data:/data
+  mem_limit: 512m
+  security_opt:
+    - no-new-privileges:true
+  logging: *logging
+
+services:
+  api:
+    image: ${API_IMAGE:?set API_IMAGE in .env}
+    restart: unless-stopped
+    env_file:
+      - api.env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: 0.0.0.0
+      DATABASE_PATH: /data/erpkae.db
+      LITESTREAM_CONFIG: /etc/litestream.yml
+    expose:
+      - "3000"
+    volumes:
+      - erpkae-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(async (r) => { if (!r.ok || (await r.json()).ok !== true) process.exit(1) }).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *logging
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+  # --- one-off jobs: docker compose ... run --rm <service> [args] -------------------------
+
+  # Applies pending migrations, then exits. Run while `api` is stopped during deploy.
+  migrate:
+    <<: *api-job
+    entrypoint: ["bun", "src/migrate.ts"]
+
+  # Creates a user or resets a password: create-user <username> <name> <role>
+  create-user:
+    <<: *api-job
+    entrypoint: ["bun", "scripts/create-user.ts"]
+
+  # Local verified backup + R2 archive upload + replica restore check + monitor ping.
+  daily-backup:
+    <<: *api-job
+    entrypoint: ["bun", "scripts/daily-backup.ts"]
+
+  # Verifies a database file inside the data volume: db-verify /data/...
+  db-verify:
+    <<: *api-job
+    entrypoint: ["bun", "scripts/verify-db.ts"]
+
+  # Lists or downloads daily archives from the bucket into /data/import:
+  #   fetch-archive --list
+  #   fetch-archive erpkae-daily/erpkae-YYYYMMDD-HHMMSS.db
+  fetch-archive:
+    <<: *api-job
+    entrypoint: ["bun", "scripts/fetch-archive.ts"]
+
+  # Ad-hoc shell in the API image with the data volume mounted (used by restore.sh):
+  #   ops 'ls -la /data'
+  ops:
+    <<: *api-job
+    entrypoint: ["sh", "-c"]
+
+volumes:
+  erpkae-data:
+    name: erpkae-data

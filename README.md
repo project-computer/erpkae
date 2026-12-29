@@ -12,6 +12,8 @@ erpkae/
 │  └─ api/      # Bun + ElysiaJS REST API + SQLite (bun:sqlite)
 ├─ packages/
 │  └─ design-tokens/  # แหล่งจริงของสี/ตัวอักษร/ระยะ (light + dark) ใช้ร่วม web และ mobile
+├─ deploy/      # Docker Compose (api + cloudflared), scripts (backup/restore/verify/smoke), systemd timer
+├─ docs/        # production-plan.md, runbook.md, hosting-costs.md
 ├─ DESIGN.md    # design system: direction, tokens, components, patterns, accessibility
 ├─ pnpm-workspace.yaml
 └─ README.md
@@ -138,7 +140,7 @@ pnpm design:check  # ตรวจ light/dark ครบคู่กัน + ค�
 
 ## เริ่มต้นใช้งาน
 
-ต้องมี Node.js เวอร์ชัน LTS (22/24) และ pnpm; API ใช้ Bun
+ต้องมี Node.js 24 (`.nvmrc`), pnpm 12.0.0 (`packageManager` ใน `package.json`) และ Bun 1.4.1 (`.bun-version`); ส่วน production ใช้ Docker (ดู [deploy/README.md](deploy/README.md))
 
 ```bash
 pnpm install
@@ -176,6 +178,7 @@ pnpm mobile        # หรือ pnpm mobile:android / pnpm mobile:ios
 | `bun run typecheck` | ตรวจ TypeScript |
 | `bun run db:migrate` | apply migration ที่ยังไม่ถูกใช้ แล้ว گزارشสถานะ schema |
 | `bun run db:backup` | สำรองข้อมูลแบบตรวจสอบแล้ว (`VACUUM INTO` + integrity/foreign key check + row count + `.sha256` + retention) |
+| `bun run db:verify -- <file.db>` | ตรวจไฟล์ SQLite (integrity, foreign key, migrations, จำนวนแถว) — exit 0 เมื่อผ่านทุกข้อ |
 | `bun run create-user -- <username> <name> <role> [password]` | สร้าง/ซ่อมบัญชี (admin คนแรก, รีเซ็ตรหัส, เปิดใช้งานอีกครั้ง) — ไม่ใส่รหัสผ่านจะสุ่มและแสดงครั้งเดียว |
 | `bun run seed:demo` | ใส่บัญชีเดโม + ข้อมูลตัวอย่างลง DB ว่างเท่านั้น (ห้ามใช้กับข้อมูลจริง) |
 
@@ -185,4 +188,4 @@ pnpm mobile        # หรือ pnpm mobile:android / pnpm mobile:ios
 - ใช้ `bun:sqlite` ของ Bun โดยตรง ไม่มี dependency ฐานข้อมูลเพิ่ม (zero-dependency data layer)
 - การซ่อนราคาทุน/ต้นทุนบังคับที่ API ตาม role (ดูหัวข้อความปลอดภัยด้านบน)
 - ข้อมูลโครงการ/วัสดุ/ใบเบิกเริ่มต้นเป็นข้อมูลตัวอย่าง
-- วิธี deploy / backup / restore / จัดการบัญชีบน production: [docs/runbook.md](docs/runbook.md) และ [docs/production-plan.md](docs/production-plan.md)
+- วิธี deploy / backup / restore / จัดการบัญชีบน production: [deploy/README.md](deploy/README.md) (Docker image + compose + Litestream → R2 + scripts), [docs/runbook.md](docs/runbook.md) และ [docs/production-plan.md](docs/production-plan.md)

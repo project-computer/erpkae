@@ -1,0 +1,14 @@
+[Unit]
+Description=ERPKAE daily backup, R2 archive upload and replica verification
+Documentation=file:/opt/erpkae/app/deploy/README.md
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+Environment=ERPKAE_ETC_DIR=/opt/erpkae/etc
+ExecStart=/opt/erpkae/app/deploy/scripts/daily-backup.sh
+TimeoutStartSec=15min
+Nice=10
