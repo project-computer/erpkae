@@ -14,13 +14,16 @@ updates:
         patterns: ['*']
         update-types: ['minor', 'patch']
     ignore:
-      # Expo SDK pins these exact/tilde versions; upgrade them together with the SDK (expo install --fix).
+      # Expo SDK 58 pins these exact/tilde versions (see expo/bundledNativeModules.json); they are
+      # upgraded together with the SDK via `expo install --fix`, not independently by Dependabot.
+      # Security advisories are still caught by the required `pnpm audit` gate in CI.
       - dependency-name: expo
         update-types: ['version-update:semver-major']
+      - dependency-name: react
+      - dependency-name: react-dom
       - dependency-name: react-native
-        update-types: ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: react-native-svg
       - dependency-name: react-native-web
-        update-types: ['version-update:semver-minor', 'version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
