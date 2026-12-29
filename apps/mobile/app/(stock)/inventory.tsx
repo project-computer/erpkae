@@ -63,7 +63,7 @@ export default function StockInventoryScreen() {
         <TextInput
           style={shared.input}
           placeholder="Quantity to receive"
-          placeholderTextColor={C.subStrong}
+          placeholderTextColor={C.faint}
           keyboardType="numeric"
           value={qty}
           onChangeText={setQty}
@@ -78,7 +78,7 @@ export default function StockInventoryScreen() {
         <TextInput
           style={shared.input}
           placeholder="Material name"
-          placeholderTextColor={C.subStrong}
+          placeholderTextColor={C.faint}
           value={name}
           onChangeText={setName}
         />
@@ -86,20 +86,22 @@ export default function StockInventoryScreen() {
           <TextInput
             style={[shared.input, { flex: 1, marginRight: 6 }]}
             placeholder="Unit"
-            placeholderTextColor={C.subStrong}
+            placeholderTextColor={C.faint}
             value={unit}
             onChangeText={setUnit}
           />
           <TextInput
             style={[shared.input, { flex: 1 }]}
             placeholder="Qty"
-            placeholderTextColor={C.subStrong}
+            placeholderTextColor={C.faint}
             keyboardType="numeric"
             value={addStock}
             onChangeText={setAddStock}
           />
         </View>
-        <Text style={shared.subTxt}>Office sets the price before this material can be requested.</Text>
+        <Text style={[shared.subTxt, { marginBottom: 10 }]}>
+          Office sets the price before this material can be requested.
+        </Text>
         <TouchableOpacity style={shared.primaryBtn} onPress={handleAdd}>
           <Text style={shared.primaryBtnTxt}>Add Material</Text>
         </TouchableOpacity>

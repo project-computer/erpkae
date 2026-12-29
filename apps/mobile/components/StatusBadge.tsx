@@ -6,8 +6,8 @@ import { useAppTheme, type AppTheme } from '../theme';
 
 const statusMap = (C: AppTheme): Record<ReqStatus, { label: string; bg: string; fg: string }> => ({
   pending_admin: { label: 'Over Budget', bg: C.dangerSoft, fg: C.danger },
-  pending_warehouse: { label: 'Pending', bg: C.warmSoft, fg: C.warm },
-  approved: { label: 'Issued', bg: C.sageSoft, fg: C.accentStrong },
+  pending_warehouse: { label: 'Pending', bg: C.warningSoft, fg: C.warning },
+  approved: { label: 'Issued', bg: C.successSoft, fg: C.success },
 });
 
 export function StatusBadge({ status }: { status: ReqStatus }) {
@@ -21,6 +21,6 @@ export function StatusBadge({ status }: { status: ReqStatus }) {
 }
 
 const styles = StyleSheet.create({
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, alignSelf: 'flex-start' },
-  text: { fontSize: typography.scale.label.size, fontWeight: '700' },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, alignSelf: 'flex-start' },
+  text: { fontSize: typography.scale.label.size, fontWeight: '600' },
 });

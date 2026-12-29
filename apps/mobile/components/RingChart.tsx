@@ -14,7 +14,7 @@ interface Props {
 
 export function RingChart({ pct, label, value, color, size = 84 }: Props) {
   const C = useAppTheme();
-  const stroke = 8;
+  const stroke = 7;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const offset = circ - (Math.min(100, Math.max(0, pct)) / 100) * circ;
@@ -28,7 +28,7 @@ export function RingChart({ pct, label, value, color, size = 84 }: Props) {
             cx={size / 2}
             cy={size / 2}
             r={r}
-            stroke={color ?? C.accent}
+            stroke={color ?? C.signal}
             strokeWidth={stroke}
             strokeDasharray={circ}
             strokeDashoffset={offset}
@@ -39,7 +39,7 @@ export function RingChart({ pct, label, value, color, size = 84 }: Props) {
         <Text style={[styles.pct, { color: C.ink }]}>{pct}%</Text>
       </View>
       <Text style={[styles.val, { color: C.ink }]}>{value}</Text>
-      <Text style={[styles.lbl, { color: C.subStrong }]}>{label}</Text>
+      <Text style={[styles.lbl, { color: C.sub }]}>{label}</Text>
     </View>
   );
 }
@@ -49,14 +49,19 @@ const styles = StyleSheet.create({
   pct: {
     position: 'absolute',
     fontSize: typography.scale.h2.size,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   val: {
-    fontSize: typography.scale.small.size,
-    fontWeight: '700',
-    marginTop: 8,
+    fontSize: typography.scale.caption.size,
+    fontWeight: '600',
+    marginTop: 6,
     fontVariant: ['tabular-nums'],
   },
-  lbl: { fontSize: typography.scale.label.size, fontWeight: '700', letterSpacing: 0.6, marginTop: 2 },
+  lbl: {
+    fontSize: typography.scale.label.size,
+    fontWeight: '600',
+    letterSpacing: 0.2,
+    marginTop: 2,
+  },
 });

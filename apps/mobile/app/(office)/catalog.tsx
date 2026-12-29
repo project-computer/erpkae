@@ -36,7 +36,7 @@ export default function OfficeCatalogScreen() {
         <TextInput
           style={shared.input}
           placeholder="Material name"
-          placeholderTextColor={C.subStrong}
+          placeholderTextColor={C.faint}
           value={name}
           onChangeText={setName}
         />
@@ -44,14 +44,14 @@ export default function OfficeCatalogScreen() {
           <TextInput
             style={[shared.input, { flex: 1, marginRight: 6 }]}
             placeholder="Unit"
-            placeholderTextColor={C.subStrong}
+            placeholderTextColor={C.faint}
             value={unit}
             onChangeText={setUnit}
           />
           <TextInput
             style={[shared.input, { flex: 1, marginRight: 6 }]}
             placeholder="Qty"
-            placeholderTextColor={C.subStrong}
+            placeholderTextColor={C.faint}
             keyboardType="numeric"
             value={stock}
             onChangeText={setStock}
@@ -59,7 +59,7 @@ export default function OfficeCatalogScreen() {
           <TextInput
             style={[shared.input, { flex: 1 }]}
             placeholder="฿ / Unit"
-            placeholderTextColor={C.subStrong}
+            placeholderTextColor={C.faint}
             keyboardType="numeric"
             value={price}
             onChangeText={setPrice}

@@ -1,14 +1,10 @@
-import type { ReactNode } from 'react';
-import { Icon, type IconName } from '@/shared/components/ui/Icon';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon } from '@/shared/components/ui/Icon';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { ThemeControl } from '@/shared/components/ui/ThemeControl';
 import { AppLink } from '@/shared/lib/navigation';
 import type { NavItem } from '@/shared/types/navigation';
 import type { ThemeMode } from '@/shared/types/theme';
-
-const THEME_LABEL: Record<ThemeMode, string> = { system: 'ระบบ', light: 'สว่าง', dark: 'มืด' };
-const THEME_ICON: Record<ThemeMode, IconName> = { system: 'system', light: 'light', dark: 'dark' };
-const NEXT_THEME: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark', dark: 'system' };
 
 /** What `/health` says about the deployment; `demo` is null until the API has answered. */
 export type ApiStatus = { online: boolean; demo: boolean | null };
@@ -27,7 +23,13 @@ type Props = {
   children: ReactNode;
 };
 
-/** Application chrome shared by every module: sidebar, mobile header/nav and error banner. */
+const NAV_ITEM =
+  'ui-press ui-focus flex h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-nav border-0 bg-transparent px-2.5 text-left font-sans text-small font-medium text-sub no-underline transition-colors duration-[var(--motion-hover)] ease-color hover:bg-accent hover:text-on-accent aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent';
+
+const QUIET_BUTTON =
+  'ui-press ui-focus inline-flex h-7 shrink-0 cursor-pointer items-center rounded-control border-0 bg-transparent px-1.5 font-sans text-caption font-medium text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-accent hover:text-on-accent';
+
+/** Application chrome shared by every module: sidebar, topbar with breadcrumbs, mobile drawer and error banner. */
 export function AppShell({
   page,
   nav,
@@ -41,41 +43,140 @@ export function AppShell({
   api,
   children,
 }: Props) {
+  const [mobileNav, setMobileNav] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   // A failed request outrules the health check; otherwise the API is up when /health answers.
   const apiDown = error !== null || !api.online;
+  const activeItem = nav.find((item) => item.id === page);
+
+  const focusMenuButton = () => {
+    requestAnimationFrame(() => menuButtonRef.current?.focus());
+  };
+
+  // The mobile drawer is a temporary surface: Escape closes it, focus moves into it on open,
+  // Tab wraps inside it, and the page behind is inert while it is open.
+  useEffect(() => {
+    if (!mobileNav) return;
+    closeButtonRef.current?.focus();
+    const sidebar = document.getElementById('app-sidebar');
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileNav(false);
+        focusMenuButton();
+        return;
+      }
+      if (event.key !== 'Tab' || !sidebar) return;
+      const items = [...sidebar.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')];
+      if (items.length === 0) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileNav]);
+
+  // Lock page scroll while the drawer is open; leaving the mobile layout closes it.
+  useEffect(() => {
+    if (!mobileNav) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileNav]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => {
+      if (desktop.matches) setMobileNav(false);
+    };
+    desktop.addEventListener('change', onChange);
+    return () => desktop.removeEventListener('change', onChange);
+  }, []);
+
+  const closeMobileNav = () => {
+    setMobileNav(false);
+    focusMenuButton();
+  };
 
   return (
-    <div className="grid min-h-dvh grid-cols-[var(--sidebar-w)_minmax(0,1fr)] max-lg:grid-cols-1">
+    <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
       <a
-        className="fixed -top-12 left-3 z-[100] rounded-control border border-line-strong bg-surface px-3 py-2 text-label font-semibold text-ink transition-[top,border-color,background-color,transform] duration-[var(--motion-hover)] ease-standard hover:border-ink hover:bg-muted focus:top-3 active:[transform:scale(0.98)] active:border-ink active:bg-muted"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-control focus:border focus:border-line-strong focus:bg-surface focus:px-3 focus:py-2 focus:text-label focus:font-semibold focus:text-ink"
         href="#main"
       >
-        ข้ามไปยังเนื้อหา
+        ข้ามไปเนื้อหา
       </a>
 
-      <aside className="sticky top-0 flex h-dvh flex-col border-r border-line bg-surface px-3 pt-5 pb-4 max-lg:hidden">
-        <div className="flex flex-col gap-0.5 px-2.5 pb-5">
-          <span className="text-h2 font-bold tracking-[0.04em]" translate="no">
-            ERPKAE
+      {mobileNav && (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 cursor-default border-0 bg-[var(--overlay)] p-0 lg:hidden"
+          onClick={closeMobileNav}
+          aria-label="ปิดเมนูนำทาง"
+        />
+      )}
+
+      <aside
+        id="app-sidebar"
+        className={`fixed inset-y-0 left-0 z-50 flex w-[var(--sidebar-w)] flex-col border-r border-line bg-surface px-3.5 pt-5 pb-3.5 transition-transform duration-200 ease-standard lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:translate-x-0 ${
+          mobileNav ? 'translate-x-0 shadow-pop lg:shadow-none' : '-translate-x-full max-lg:invisible'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 px-2.5 pb-5">
+          <span
+            className="grid h-[34px] w-[34px] flex-none place-items-center rounded-nav bg-action text-on-action"
+            aria-hidden="true"
+          >
+            <Icon name="inventory" size={18} />
           </span>
-          <span className="text-caption text-sub">Construction ERP</span>
+          <div className="min-w-0">
+            <strong
+              className="block text-[15px] leading-tight font-bold tracking-[0.02em]"
+              translate="no"
+            >
+              ERPKAE
+            </strong>
+            <span className="mt-0.5 block text-caption text-sub">Construction ERP</span>
+          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className="ml-auto grid h-8 w-8 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-accent hover:text-on-accent lg:hidden"
+            onClick={closeMobileNav}
+            aria-label="ปิดเมนู"
+          >
+            <Icon name="close" size={18} />
+          </button>
         </div>
 
-        <nav className="flex flex-col gap-0.5" aria-label="เมนูหลัก">
+        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" aria-label="เมนูหลัก">
           {nav.map((item) => (
             <AppLink
               key={item.id}
               to={item.path}
-              className="ui-press ui-focus flex h-9 cursor-pointer items-center gap-3 rounded-control border-0 bg-transparent px-2.5 text-left font-sans text-small font-medium text-sub no-underline transition-colors duration-[var(--motion-hover)] ease-color hover:bg-muted hover:text-ink aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+              className={NAV_ITEM}
               aria-current={page === item.id ? 'page' : undefined}
+              onClick={() => {
+                if (!mobileNav) return;
+                setMobileNav(false);
+                requestAnimationFrame(() => document.getElementById('main')?.focus());
+              }}
             >
-              <Icon
-                name={item.icon}
-                className={page === item.id ? 'text-sage-strong' : undefined}
-              />
-              {item.label}
+              <Icon name={item.icon} size={18} />
+              <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
+                {item.label}
+              </span>
               {item.badge !== undefined && item.badge > 0 && (
-                <span className="ml-auto font-mono text-caption font-medium text-sub tabular-nums">
+                <span className="ml-auto rounded-pill bg-muted px-1.5 py-px font-mono text-caption font-medium text-sub tabular-nums">
                   {item.badge}
                 </span>
               )}
@@ -83,17 +184,23 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className="mt-auto flex flex-col gap-2.5 border-t border-line pt-4">
-          <div className="flex items-start justify-between gap-2 px-0.5">
-            <div className="min-w-0">
-              <div className="overflow-hidden text-label font-semibold text-ellipsis whitespace-nowrap">
+        <div className="mt-auto border-t border-line pt-3.5">
+          <div className="flex items-center gap-2.5 px-1">
+            <span
+              className="grid h-[31px] w-[31px] flex-none place-items-center rounded-nav bg-accent text-label font-bold text-on-accent"
+              aria-hidden="true"
+            >
+              {user.name.trim().charAt(0) || '?'}
+            </span>
+            <div className="min-w-0 flex-1">
+              <strong className="block overflow-hidden text-ellipsis whitespace-nowrap text-caption font-semibold text-ink">
                 {user.name}
-              </div>
-              <div className="mt-0.5 text-caption text-sub">{user.roleLabel}</div>
+              </strong>
+              <span className="mt-0.5 block text-caption text-sub">{user.roleLabel}</span>
             </div>
             <button
               type="button"
-              className="ui-press ui-focus -mr-1.5 inline-flex h-7 shrink-0 cursor-pointer items-center rounded-control border-0 bg-transparent px-1.5 font-sans text-caption font-semibold text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-muted hover:text-ink"
+              className={QUIET_BUTTON}
               onClick={onLogout}
               aria-label="ออกจากระบบ"
               title="ออกจากระบบ"
@@ -101,106 +208,79 @@ export function AppShell({
               ออก
             </button>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <ThemeControl mode={themeMode} onChange={onThemeMode} />
-            <button
-              type="button"
-              className="ui-press ui-focus -mr-1.5 inline-flex h-7 shrink-0 cursor-pointer items-center rounded-control border-0 bg-transparent px-1.5 font-sans text-caption font-medium whitespace-nowrap text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-muted hover:text-ink"
-              onClick={onChangePassword}
-              aria-label="เปลี่ยนรหัสผ่าน"
-              title="เปลี่ยนรหัสผ่าน"
-            >
-              เปลี่ยนรหัสผ่าน
-            </button>
-          </div>
-          <div className="flex items-center gap-2 px-0.5 text-caption text-sub">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-1 text-caption text-sub">
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-pill ${apiDown ? 'bg-danger' : 'bg-sage'}`}
+                className={`h-1.5 w-1.5 shrink-0 rounded-pill ${apiDown ? 'bg-danger' : 'bg-positive'}`}
                 aria-hidden="true"
               />
-              {error ? 'API ขัดข้อง' : api.online ? 'API ออนไลน์' : 'API ไม่ตอบสนอง'}
+              {error ? 'API ขัดข้อง' : api.online ? 'API ออนไลน์' : 'กำลังตรวจสอบ API'}
             </span>
             {api.demo !== null && (
               <>
                 <span aria-hidden="true" className="opacity-50">
                   ·
                 </span>
-                <span className="whitespace-nowrap">
-                  {api.demo ? 'ข้อมูลตัวอย่าง' : 'ข้อมูลจริง'}
-                </span>
+                <span className="whitespace-nowrap">{api.demo ? 'ข้อมูลตัวอย่าง' : 'ข้อมูลจริง'}</span>
               </>
             )}
           </div>
+          <button
+            type="button"
+            className={`${QUIET_BUTTON} -ml-1.5 mt-1`}
+            onClick={onChangePassword}
+            aria-label="เปลี่ยนรหัสผ่าน"
+            title="เปลี่ยนรหัสผ่าน"
+          >
+            เปลี่ยนรหัสผ่าน
+          </button>
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-col">
-        <header className="hidden max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:flex max-lg:h-[var(--topbar-h)] max-lg:items-center max-lg:gap-2 max-lg:border-b max-lg:border-line max-lg:bg-surface max-lg:px-4">
-          <span className="text-h2 font-bold tracking-[0.04em]" translate="no">
-            ERPKAE
-          </span>
-          <div className="max-lg:ml-auto max-lg:flex max-lg:items-center max-lg:gap-2">
-            <span className="whitespace-nowrap text-caption font-semibold text-sub">
-              {user.roleLabel}
+      <div className="flex min-w-0 flex-col" inert={mobileNav}>
+        <header className="sticky top-0 z-30 flex h-[var(--topbar-h)] items-center gap-3 border-b border-line bg-surface px-5 max-mobile:px-4 lg:px-8">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="grid h-8 w-8 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-accent hover:text-on-accent lg:hidden"
+            onClick={() => setMobileNav(true)}
+            aria-label="เปิดเมนูนำทาง"
+            aria-expanded={mobileNav}
+            aria-controls="app-sidebar"
+          >
+            <Icon name="menu" size={19} />
+          </button>
+          <nav
+            className="flex min-w-0 flex-1 items-center gap-2.5 text-caption text-sub"
+            aria-label="เส้นทางปัจจุบัน"
+          >
+            <span
+              className="hidden overflow-hidden text-ellipsis whitespace-nowrap sm:inline"
+              translate="no"
+            >
+              ERPKAE
             </span>
-            <button
-              type="button"
-              className="ui-press ui-focus inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-control border border-line bg-surface text-ink transition-colors duration-[var(--motion-hover)] ease-color hover:border-line-strong"
-              onClick={() => onThemeMode(NEXT_THEME[themeMode])}
-              aria-label={`ธีม ${THEME_LABEL[themeMode]} แตะเพื่อเปลี่ยน`}
-              title={`ธีม ${THEME_LABEL[themeMode]}`}
-            >
-              <Icon name={THEME_ICON[themeMode]} />
-            </button>
-            <button
-              type="button"
-              className="ui-press ui-focus h-8 cursor-pointer rounded-control border border-line bg-surface px-2 font-sans text-label font-semibold whitespace-nowrap text-ink transition-colors duration-[var(--motion-hover)] ease-color hover:border-line-strong"
-              onClick={onChangePassword}
-              aria-label="เปลี่ยนรหัสผ่าน"
-            >
-              รหัส
-            </button>
-            <button
-              type="button"
-              className="ui-press ui-focus h-8 cursor-pointer rounded-control border border-line bg-surface px-2.5 font-sans text-label font-semibold whitespace-nowrap text-ink transition-colors duration-[var(--motion-hover)] ease-color hover:border-line-strong"
-              onClick={onLogout}
-            >
-              ออก
-            </button>
+            <span className="hidden opacity-50 sm:inline" aria-hidden="true">
+              /
+            </span>
+            <strong className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-ink">
+              {activeItem?.label ?? page}
+            </strong>
+          </nav>
+          <div className="flex flex-none items-center gap-2">
+            <ThemeControl mode={themeMode} onChange={onThemeMode} />
           </div>
         </header>
 
         <main
-          className="mx-auto w-full max-w-[var(--content-max)] px-[var(--page-pad)] pt-8 pb-12 max-lg:pb-[88px] max-mobile:px-[var(--page-pad-mobile)] max-mobile:pt-5 max-mobile:pb-[88px]"
+          className="mx-auto w-full max-w-[var(--content-max)] px-[var(--page-pad)] py-7 pb-14 max-lg:px-6 max-mobile:px-[var(--page-pad-mobile)] max-mobile:py-5"
           id="main"
           tabIndex={-1}
         >
-          {error && <ErrorState className="mb-6" message={error} onRetry={onRetry} />}
+          {error && <ErrorState className="mb-5" message={error} onRetry={onRetry} />}
           {children}
         </main>
       </div>
-
-      <nav
-        className="fixed inset-x-0 bottom-0 z-40 hidden border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] max-lg:flex"
-        aria-label="เมนูมือถือ"
-      >
-        {nav.map((item) => (
-          <AppLink
-            key={item.id}
-            to={item.path}
-            className="ui-press flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-[3px] border-0 bg-transparent font-sans text-label font-medium text-sub no-underline aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-            aria-current={page === item.id ? 'page' : undefined}
-          >
-            <Icon
-              name={item.icon}
-              size={18}
-              className={page === item.id ? 'text-sage-strong' : undefined}
-            />
-            {item.shortLabel}
-          </AppLink>
-        ))}
-      </nav>
     </div>
   );
 }

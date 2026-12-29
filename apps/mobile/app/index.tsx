@@ -36,8 +36,17 @@ export default function AccountSelectScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
-        <Text style={styles.brand}>ERPKAE</Text>
-        <Text style={styles.kicker}>เลือกบัญชีใช้งาน</Text>
+        <View style={styles.brandRow}>
+          <View style={styles.brandMark} accessibilityElementsHidden importantForAccessibility="no">
+            <Text style={styles.brandMarkTxt}>E</Text>
+          </View>
+          <View>
+            <Text style={styles.brand}>ERPKAE</Text>
+            <Text style={styles.kicker}>Construction ERP</Text>
+          </View>
+        </View>
+
+        <Text style={styles.prompt}>เลือกบัญชีใช้งาน</Text>
 
         <View style={styles.themes} accessibilityLabel="ธีม">
           {THEMES.map((t) => (
@@ -84,42 +93,69 @@ export default function AccountSelectScreen() {
 const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: C.bg },
-    wrap: { flexGrow: 1, padding: 24, justifyContent: 'center' },
-    brand: { fontSize: C.type.display.size, fontWeight: '700', color: C.ink, letterSpacing: -0.8 },
-    kicker: { fontSize: C.type.label.size, fontWeight: '600', color: C.subStrong, marginTop: 4 },
-    themes: { flexDirection: 'row', gap: 6, marginTop: 16, marginBottom: 24 },
-    themeChip: {
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-      borderRadius: C.radius.pill,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.bg,
+    wrap: { flexGrow: 1, padding: 20, justifyContent: 'center' },
+    brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    brandMark: {
+      width: 34,
+      height: 34,
+      borderRadius: C.radius.nav,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: C.primary,
     },
-    themeChipOn: { backgroundColor: C.action, borderColor: C.action },
-    themeTxt: { fontSize: C.type.label.size, fontWeight: '600', color: C.subStrong },
-    themeTxtOn: { color: C.onAction },
-    list: { gap: 12 },
+    brandMarkTxt: { color: C.onPrimary, fontSize: C.type.h1.size, fontWeight: '700' },
+    brand: {
+      fontSize: C.type.display.size,
+      fontWeight: '700',
+      color: C.ink,
+      letterSpacing: -0.4,
+    },
+    kicker: { fontSize: C.type.caption.size, color: C.sub, marginTop: 1 },
+    themes: {
+      flexDirection: 'row',
+      gap: 2,
+      marginTop: 4,
+      marginBottom: 20,
+      padding: 3,
+      borderRadius: C.radius.container,
+      backgroundColor: C.muted,
+      alignSelf: 'flex-start',
+    },
+    themeChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: C.radius.nav,
+    },
+    themeChipOn: { backgroundColor: C.card },
+    themeTxt: { fontSize: C.type.label.size, fontWeight: '500', color: C.sub },
+    themeTxtOn: { color: C.ink, fontWeight: '600' },
+    prompt: {
+      fontSize: C.type.label.size,
+      fontWeight: '600',
+      color: C.sub,
+      marginBottom: 8,
+    },
+    list: { gap: 8 },
     card: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: C.card,
-      padding: 16,
+      padding: 12,
       borderRadius: C.radius.container,
       borderWidth: 1,
       borderColor: C.border,
-      gap: 12,
+      gap: 10,
     },
     avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: C.radius.pill,
+      width: 36,
+      height: 36,
+      borderRadius: C.radius.nav,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: C.sageSoft,
+      backgroundColor: C.primarySoft,
     },
-    avatarTxt: { color: C.accentStrong, fontSize: C.type.h2.size, fontWeight: '700' },
-    name: { fontSize: C.type.body.size, fontWeight: '700', color: C.ink },
-    role: { fontSize: C.type.caption.size, color: C.subStrong, marginTop: 2 },
-    arrow: { fontSize: C.type.h1.size, fontWeight: '700', color: C.subStrong },
+    avatarTxt: { color: C.onPrimarySoft, fontSize: C.type.h2.size, fontWeight: '700' },
+    name: { fontSize: C.type.small.size, fontWeight: '600', color: C.ink },
+    role: { fontSize: C.type.caption.size, color: C.sub, marginTop: 1 },
+    arrow: { fontSize: C.type.h1.size, fontWeight: '600', color: C.sub, marginRight: 2 },
   });

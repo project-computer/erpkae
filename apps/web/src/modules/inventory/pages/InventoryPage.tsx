@@ -91,7 +91,7 @@ export function InventoryPage() {
 
       {inventoryQuery.error ? (
         <ErrorState
-          className="mt-6"
+          className="mt-5"
           message={errorMessage(inventoryQuery.error, 'โหลดคลังวัสดุไม่สำเร็จ')}
           onRetry={() => void inventoryQuery.refetch()}
         />

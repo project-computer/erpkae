@@ -82,12 +82,12 @@ export function BudgetPage() {
 
       {error ? (
         <ErrorState
-          className="mt-6"
+          className="mt-5"
           message={errorMessage(error, 'โหลดโครงการไม่สำเร็จ')}
           onRetry={() => void refetch()}
         />
       ) : noProjects ? (
-        <section className={`${PANEL} mt-6`} aria-label="โครงการ">
+        <section className={`${PANEL} mt-5`} aria-label="โครงการ">
           <div className={PANEL_BODY}>
             <EmptyState
               title="ยังไม่มีโครงการ"

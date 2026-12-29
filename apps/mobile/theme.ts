@@ -18,18 +18,20 @@ export interface AppTheme {
   muted: string;
   ink: string;
   sub: string;
-  subStrong: string;
+  faint: string;
   border: string;
   borderStrong: string;
-  accent: string;
-  accentStrong: string;
-  action: string;
-  onAction: string;
+  primary: string;
+  onPrimary: string;
+  primarySoft: string;
+  onPrimarySoft: string;
+  signal: string;
   positive: string;
   onPositive: string;
-  warm: string;
-  warmSoft: string;
-  sageSoft: string;
+  success: string;
+  successSoft: string;
+  warning: string;
+  warningSoft: string;
   danger: string;
   dangerSoft: string;
   info: string;
@@ -49,18 +51,20 @@ export function buildTheme(name: ThemeName): AppTheme {
     muted: t.surfaceMuted,
     ink: t.foreground,
     sub: t.mutedForeground,
-    subStrong: t.mutedForeground,
+    faint: t.faint,
     border: t.border,
     borderStrong: t.borderStrong,
-    accent: t.accent,
-    accentStrong: t.success,
-    action: t.primary,
-    onAction: t.primaryForeground,
+    primary: t.primary,
+    onPrimary: t.primaryForeground,
+    primarySoft: t.accent,
+    onPrimarySoft: t.accentForeground,
+    signal: t.signal,
     positive: t.positive,
     onPositive: t.positiveForeground,
-    warm: t.warning,
-    warmSoft: t.warningSoft,
-    sageSoft: t.successSoft,
+    success: t.success,
+    successSoft: t.successSoft,
+    warning: t.warning,
+    warningSoft: t.warningSoft,
     danger: t.destructive,
     dangerSoft: t.destructiveSoft,
     info: t.info,

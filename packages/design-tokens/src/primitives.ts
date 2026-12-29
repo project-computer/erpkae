@@ -2,68 +2,85 @@
  * Primitive palette: raw values only. Nothing in an app imports these directly;
  * semantic roles in `semantic.ts` are the contract.
  *
- * The sage ladder is the neutral family (warm-green grey). green is the brand
- * accent, ochre warns, red rejects, blue informs.
+ * The slate ladder is the cool neutral family. Steel blue is the brand and action
+ * colour, green confirms stock and success, amber warns, red rejects and sky
+ * informs. Status hues are kept distinct from the blue accent so a green check
+ * always reads as "done", never as navigation chrome.
  */
 export const palette = {
   white: '#FFFFFF',
-  black: '#0F110A',
 
-  sage: {
+  slate: {
     0: '#FFFFFF',
-    50: '#F3F6F2',
-    100: '#FAFBF8',
-    200: '#E8EDE7',
-    250: '#E2E7E0',
-    300: '#C9D0C4',
-    400: '#A4A99A',
-    500: '#8A9183',
-    600: '#6B6F63',
-    700: '#4F5647',
-    800: '#343A2B',
-    850: '#2B2F22',
-    900: '#222415',
-    950: '#1B1E15',
-    975: '#14160F',
-  },
-
-  green: {
-    50: '#EFF4EC',
-    100: '#E3EBDD',
-    300: '#B4CC8A',
-    400: '#93AB68',
-    500: '#758952',
-    600: '#627A43',
-    700: '#4F6B33',
-    800: '#3F5629',
-    950: '#232B1B',
-  },
-
-  ochre: {
-    50: '#FBF5EE',
-    400: '#E3B67E',
-    500: '#DBA25C',
-    600: '#B87B3B',
-    700: '#99642C',
-    800: '#7A4F22',
-    950: '#2E2517',
-  },
-
-  red: {
-    50: '#FDF2F1',
-    400: '#EE8F80',
-    500: '#E57866',
-    600: '#C9483A',
-    700: '#B9382C',
-    800: '#8F2A21',
-    950: '#35201C',
+    50: '#F6F8FA',
+    75: '#EDF1F5',
+    100: '#F1F4F7',
+    200: '#E9EEF3',
+    250: '#E2E8EE',
+    300: '#CBD5DF',
+    400: '#A7B4C2',
+    450: '#9BA9B8',
+    480: '#8C9AAA',
+    500: '#7A8898',
+    550: '#64707E',
+    600: '#52606F',
+    700: '#43505E',
+    800: '#28323D',
+    825: '#1E2731',
+    850: '#232C36',
+    875: '#1B232C',
+    900: '#141B22',
+    925: '#111820',
+    950: '#0E141A',
+    975: '#0A0F14',
   },
 
   blue: {
-    50: '#EEF4F8',
-    400: '#8FB8D6',
-    600: '#3A6B8A',
-    700: '#2E5670',
-    950: '#1B2730',
+    50: '#EAF2F9',
+    100: '#D5E5F4',
+    200: '#B4CFE8',
+    300: '#9CC3E3',
+    400: '#7FADDA',
+    500: '#4F86BD',
+    600: '#3E72A5',
+    650: '#356592',
+    675: '#2C567D',
+    700: '#2F5C88',
+    750: '#29507A',
+    800: '#234568',
+    850: '#22486D',
+    900: '#1B2C3D',
+    950: '#132130',
+  },
+
+  green: {
+    50: '#ECF6EF',
+    300: '#A8D8B8',
+    400: '#7FC596',
+    500: '#58A977',
+    700: '#2E754E',
+    800: '#245F3F',
+    950: '#13271C',
+  },
+
+  amber: {
+    50: '#FBF3E7',
+    500: '#D9A05B',
+    700: '#8F5E1E',
+    950: '#2B2114',
+  },
+
+  red: {
+    50: '#FBEDEC',
+    500: '#E0796F',
+    700: '#B5403A',
+    950: '#301917',
+  },
+
+  sky: {
+    50: '#E9F4F6',
+    400: '#7CC0D0',
+    700: '#256677',
+    950: '#12262B',
   },
 } as const;

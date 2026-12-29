@@ -13,6 +13,7 @@ export type IconName =
   | 'check'
   | 'alert'
   | 'close'
+  | 'menu'
   | 'system'
   | 'light'
   | 'dark';
@@ -70,6 +71,7 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   close: <path d="M4 4l8 8M12 4l-8 8" />,
+  menu: <path d="M2.25 4h11.5M2.25 8h11.5M2.25 12h11.5" />,
   system: (
     <>
       <rect x="2" y="2.75" width="12" height="8" rx="1.5" />

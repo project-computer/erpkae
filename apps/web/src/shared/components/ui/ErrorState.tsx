@@ -16,11 +16,11 @@ type Props = {
 export function ErrorState({ message, onRetry, className, children }: Props) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-2.5 rounded-control border border-[color-mix(in_srgb,var(--destructive)_25%,transparent)] bg-danger-soft px-3 py-2 text-small text-danger ${className ?? ''}`}
+      className={`flex flex-wrap items-center gap-2.5 rounded-container border border-[color-mix(in_srgb,var(--destructive)_28%,transparent)] bg-danger-soft px-3.5 py-2.5 text-small text-danger ${className ?? ''}`}
       role="alert"
     >
       <span
-        className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-pill border border-current font-mono text-[11px] font-semibold"
+        className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-pill border border-current font-mono text-caption font-semibold"
         aria-hidden="true"
       >
         !

@@ -1,19 +1,25 @@
 /** 4px-based spacing scale. Every gap, padding, and margin is a step on it. */
 export const spacing = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64] as const;
 
+/**
+ * Small, crisp radii for controls with softer cards: 4-6px controls, 9px nav
+ * items, 12px panels and cards, 14px dialogs, full pills.
+ */
 export const radius = {
-  control: 8,
-  container: 10,
+  sm: 4,
+  control: 6,
+  nav: 9,
+  container: 12,
   hero: 12,
-  dialog: 12,
+  dialog: 14,
   pill: 999,
 } as const;
 
 export const layout = {
-  sidebar: 240,
+  sidebar: 244,
   sidebarCollapsed: 64,
-  topbar: 52,
-  contentMax: 1400,
+  topbar: 60,
+  contentMax: 1260,
   pagePad: 32,
   pagePadMobile: 16,
 } as const;

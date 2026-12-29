@@ -161,24 +161,24 @@ export function RequisitionsPage() {
 
       {projectsError ? (
         <ErrorState
-          className="mt-6"
+          className="mt-5"
           message={errorMessage(projectsError, 'โหลดโครงการไม่สำเร็จ')}
           onRetry={() => void refetchProjects()}
         />
       ) : noProjects ? (
-        <section className={`${PANEL} mt-6`} aria-label="ใบเบิกวัสดุ">
+        <section className={`${PANEL} mt-5`} aria-label="ใบเบิกวัสดุ">
           <div className={PANEL_BODY}>
             <EmptyState title="ยังไม่มีโครงการ" text="รอออฟฟิศสร้างโครงการแรก" />
           </div>
         </section>
       ) : pageQuery.error ? (
         <ErrorState
-          className="mt-6"
+          className="mt-5"
           message={errorMessage(pageQuery.error, 'โหลดใบเบิกไม่สำเร็จ')}
           onRetry={() => void pageQuery.refetch()}
         />
       ) : (
-        <div className="grid grid-cols-[380px_minmax(0,1fr)] items-start gap-6 max-split:grid-cols-1">
+        <div className="grid grid-cols-[380px_minmax(0,1fr)] items-start gap-5 max-split:grid-cols-1">
           <RequisitionQueue
             items={page?.items ?? []}
             total={total}

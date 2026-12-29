@@ -42,13 +42,15 @@ export default function AdminVarianceScreen() {
                 <Text style={shared.subTxt}>{t.progress}% done</Text>
               </View>
               <Text style={[styles.cellNum, styles.monoTxt]}>฿{(t.budget / 1000).toFixed(0)}k</Text>
-              <Text style={[styles.cellNum, styles.monoTxt]}>฿{(t.actualCost / 1000).toFixed(0)}k</Text>
+              <Text style={[styles.cellNum, styles.monoTxt]}>
+                ฿{(t.actualCost / 1000).toFixed(0)}k
+              </Text>
               <Text
                 style={[
                   styles.cellNum,
                   styles.monoTxt,
                   styles.bold,
-                  { color: diff < 0 ? C.danger : C.accentStrong },
+                  { color: diff < 0 ? C.danger : C.success },
                 ]}
               >
                 {diff < 0 ? '-' : ''}฿{Math.abs(diff).toLocaleString()}
@@ -77,15 +79,15 @@ const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
     tableHead: {
       flexDirection: 'row',
-      paddingBottom: 8,
+      paddingBottom: 7,
       borderBottomWidth: 1,
       borderBottomColor: C.border,
     },
-    headTxt: { fontSize: C.type.label.size, fontWeight: '700', color: C.subStrong },
+    headTxt: { fontSize: C.type.label.size, fontWeight: '600', color: C.sub },
     tableRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: 12,
+      paddingVertical: 10,
       borderBottomWidth: 1,
       borderBottomColor: C.border,
     },
@@ -103,8 +105,8 @@ const makeStyles = (C: AppTheme) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'baseline',
-      paddingTop: 14,
+      paddingTop: 12,
     },
-    totalLabel: { fontSize: C.type.small.size, fontWeight: '700', color: C.subStrong },
+    totalLabel: { fontSize: C.type.small.size, fontWeight: '600', color: C.sub },
     totalVal: { fontSize: C.type.h1.size, fontWeight: '700', fontVariant: ['tabular-nums'] },
   });

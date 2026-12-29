@@ -44,19 +44,19 @@ export default function AdminOverviewScreen() {
             pct={usedPct}
             value={`฿${Math.round(spent / 1000)}k / ${(budget / 1000).toFixed(0)}k`}
             label="BUDGET USED"
-            color={usedPct > 85 ? C.danger : C.warm}
+            color={usedPct > 85 ? C.danger : C.warning}
           />
           <View style={styles.vDivider} />
           <RingChart
             pct={workPct}
             value={`${daysLeft}d Left`}
             label="WORK PROGRESS"
-            color={C.accent}
+            color={C.signal}
           />
         </View>
       </View>
 
-      <View style={[shared.card, pending.length > 0 && { borderColor: C.warm }]}>
+      <View style={[shared.card, pending.length > 0 && { borderColor: C.warning }]}>
         <Text style={shared.cardTitle}>Over-Budget Approvals</Text>
         {pending.length === 0 ? (
           <Text style={shared.empty}>No pending approvals</Text>
@@ -73,11 +73,11 @@ export default function AdminOverviewScreen() {
                 <Text style={shared.subTxt}>{r.taskName}</Text>
               </View>
               <TouchableOpacity
-                style={[shared.issueBtn, { backgroundColor: C.warm }]}
+                style={styles.approveBtn}
                 onPress={() => approveAdmin(r.id)}
                 accessibilityLabel={`อนุมัติใบเบิก ${r.itemName}`}
               >
-                <Text style={shared.issueBtnTxt}>Approve</Text>
+                <Text style={styles.approveTxt}>Approve</Text>
               </TouchableOpacity>
             </View>
           ))
@@ -92,25 +92,32 @@ const makeStyles = (C: AppTheme) =>
     hero: {
       backgroundColor: C.card,
       borderRadius: C.radius.hero,
-      padding: 20,
+      padding: 16,
       borderWidth: 1,
       borderColor: C.border,
-      marginBottom: 12,
+      marginBottom: 10,
     },
     big: {
       fontSize: C.type.hero.size,
       fontWeight: '700',
       color: C.ink,
-      marginTop: 4,
-      marginBottom: 18,
+      marginTop: 2,
+      marginBottom: 14,
       fontVariant: ['tabular-nums'],
     },
     ringsRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingTop: 16,
+      paddingTop: 14,
       borderTopWidth: 1,
       borderTopColor: C.border,
     },
-    vDivider: { width: 1, height: 90, backgroundColor: C.border, marginHorizontal: 12 },
+    vDivider: { width: 1, height: 84, backgroundColor: C.border, marginHorizontal: 10 },
+    approveBtn: {
+      backgroundColor: C.primary,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: C.radius.control,
+    },
+    approveTxt: { fontSize: C.type.label.size, fontWeight: '600', color: C.onPrimary },
   });

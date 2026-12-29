@@ -32,14 +32,14 @@ export default function OfficeScopeScreen() {
           <TextInput
             style={[shared.input, { flex: 1.4, marginRight: 8 }]}
             placeholder="Task name"
-            placeholderTextColor={C.subStrong}
+            placeholderTextColor={C.faint}
             value={name}
             onChangeText={setName}
           />
           <TextInput
             style={[shared.input, { flex: 1 }]}
             placeholder="Budget (฿)"
-            placeholderTextColor={C.subStrong}
+            placeholderTextColor={C.faint}
             keyboardType="numeric"
             value={budget}
             onChangeText={setBudget}
@@ -69,7 +69,7 @@ export default function OfficeScopeScreen() {
                   <View
                     style={[
                       shared.fill,
-                      { width: `${used}%`, backgroundColor: remaining < 0 ? C.danger : C.accent },
+                      { width: `${used}%`, backgroundColor: remaining < 0 ? C.danger : C.signal },
                     ]}
                   />
                 </View>
