@@ -235,10 +235,11 @@ to the tunnel. Then verify with smoke tests and a login. RTO target: under 1 hou
   `LITESTREAM_HEARTBEAT_URL` (Litestream pings every 5 minutes); a daily-backup ping URL in
   `BACKUP_PING_URL` (daily job pings on success and `<url>/fail` on failure). With R2 down the API
   keeps serving from the local database; fix credentials/network and confirm replication catches up.
-- Weekly restore drill: `.github/workflows/backup-verify.yml` (Mondays 03:30 UTC) restores the
-  latest replica and newest daily archive from the bucket, verifies both, boots the API on the
-  restored copy and smokes it; a failure notifies repository watchers through GitHub. Run it
-  manually with `gh workflow run backup-verify.yml` after changing R2 tokens or backup settings.
+- Restore drill: `.github/workflows/backup-verify.yml` is **manual-only for now** (`gh workflow run
+  backup-verify.yml`); the weekly Monday 03:30 UTC schedule is commented out in the workflow until
+  R2 backups exist. It restores the latest replica and newest daily archive from the bucket, verifies
+  both, boots the API on the restored copy and smokes it. Uncomment the schedule once provisioning is
+  complete.
 
 ## 6. Configuration
 
@@ -288,15 +289,17 @@ Locally: `pnpm --filter @erpkae/api test`, `pnpm typecheck`, `pnpm design:check`
 
 Two more workflows are in the repository but have not run against real providers yet:
 
-- **`.github/workflows/deploy-api.yml`** — push to `main` (API/deploy paths) or manual dispatch from
-  `main`: builds and pushes `ghcr.io/<owner>/erpkae-api:sha-<short>`, then on the VPS pulls the new
-  image, stops `api`, runs `migrate`, starts the stack and waits for health (`release.sh deploy`),
-  runs the public `smoke.sh` with the dedicated smoke account and Origin, and rolls back to the
-  previous image (`release.sh rollback`) plus re-smokes when the smoke test fails.
-- **`.github/workflows/backup-verify.yml`** — Mondays 03:30 UTC and on demand: restores the latest
-  Litestream replica from the bucket and verifies it, boots the API on the restored copy with
-  `NODE_ENV=production` and runs the unauthenticated smoke checks, then downloads the newest daily
-  archive, checks its `.sha256` and that it is no more than 36 hours old, and verifies it.
+- **`.github/workflows/deploy-api.yml`** - **manual `workflow_dispatch` from `main` only for now**
+  (the push trigger is commented out until a VPS exists): builds and pushes
+  `ghcr.io/<owner>/erpkae-api:sha-<short>`, then on the VPS pulls the new image, stops `api`, runs
+  `migrate`, starts the stack and waits for health (`release.sh deploy`), runs the public `smoke.sh`
+  with the dedicated smoke account and Origin, and rolls back to the previous image
+  (`release.sh rollback`) plus re-smokes when the smoke test fails.
+- **`.github/workflows/backup-verify.yml`** - **manual `workflow_dispatch` only for now** (weekly
+  schedule commented out until R2 backups exist): restores the latest Litestream replica from the
+  bucket and verifies it, boots the API on the restored copy with `NODE_ENV=production` and runs the
+  unauthenticated smoke checks, then downloads the newest daily archive, checks its `.sha256` and
+  that it is no more than 36 hours old, and verifies it.
 
 Required GitHub environment variables/secrets (`production`) and repository variables/secrets (for
 the restore drill) are listed in [`../deploy/README.md`](../deploy/README.md) §5.
