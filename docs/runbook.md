@@ -15,7 +15,7 @@
 | CI | — | `bun test` + `tsc` + Docker build (no push) | Throwaway SQLite per run (`apps/api/tests/setup.ts`) | `.github/workflows/ci.yml` |
 | Production *(runtime built, not provisioned yet)* | Cloudflare Pages | VPS Docker Compose behind Cloudflare Tunnel | SQLite on volume `erpkae-data` (`/data/erpkae.db`) + Litestream → R2 | See [`../deploy/README.md`](../deploy/README.md) |
 
-Required tools: Node 24 (`.nvmrc`), pnpm 12.0.0 (`packageManager` in root `package.json`), Bun 1.4.1
+Required tools: Node 24 (`.nvmrc`), pnpm 12.31.0 (`packageManager` in root `package.json`), Bun 1.5.0
 (`.bun-version`), Docker Engine with the Compose plugin (production runtime, and CI's image build).
 
 ## 2. Accounts
@@ -67,8 +67,12 @@ deactivate their own account.
   admin reset/deactivate actions revoke them. A web session lives in the `HttpOnly; SameSite=Lax`
   cookie `erp_session` (`Secure` when `NODE_ENV=production`); no token is kept in `localStorage`.
   Non-browser clients may send `Authorization: Bearer <token>`.
-- Login throttling is in-memory: 10 failed attempts per username from one IP, 30 per IP, per 15 minutes.
-  A restart clears the counters.
+- Failed-attempt throttling is in-memory, per 15 minutes: login 10 per username from one IP and 30 per
+  IP; current-password guesses on `POST /api/auth/password` 5 per account. The limiter tables are
+  capped (50,000 keys, expired then oldest entries evicted) so they cannot grow without bound. A
+  restart clears the counters. Forwarded client-IP headers (`cf-connecting-ip`, `x-forwarded-for`)
+  are trusted only when `TRUST_PROXY=true` (the compose `api` service sets it); otherwise the socket
+  address is used, so a directly reachable API cannot be fed spoofed IPs.
 
 ## 3. Migrations
 
@@ -214,12 +218,18 @@ to the tunnel. Then verify with smoke tests and a login. RTO target: under 1 hou
   `{ message, requestId }` and nothing else. Ask the user for the request id to find the log line.
   View logs with `deploy/scripts/compose.sh logs -f api` or `docker logs <api container>`.
 - Responses carry `x-request-id`, `x-content-type-options: nosniff`, `x-frame-options: DENY`,
-  `referrer-policy: no-referrer`, `permissions-policy`, `Cache-Control: no-store` on `/api/*`, and
-  `strict-transport-security` when `NODE_ENV=production`. CORS and state-changing `Origin` checks
-  allow only `WEB_ORIGIN`.
+  `referrer-policy: no-referrer`, `permissions-policy`, `content-security-policy: default-src 'none';
+  frame-ancestors 'none'`, `Cache-Control: no-store` on `/api/*`, and `strict-transport-security` when
+  `NODE_ENV=production`. CORS and state-changing `Origin` checks allow only `WEB_ORIGIN`. Request
+  bodies are capped at 64 KiB (JSON 413 above that; Bun's `maxRequestBodySize` covers chunked bodies).
+- Web console (Cloudflare Pages): `apps/web/vite.config.ts` generates `_headers` at build time with a
+  Content-Security-Policy; `script-src 'self'` (the theme bootstrap is the same-origin
+  `/theme-init.js`, no inline scripts), `font-src 'self'` (self-hosted LINE Seed Sans TH), and
+  `connect-src 'self' <API origin>` derived from `VITE_API_BASE_URL`. `smoke.sh` checks the CSP header
+  on the deployed web origin.
 - Container: healthcheck `GET /health` every 30 s (must return `ok: true`), json-file logs 10 MB × 3,
-  memory limits (api 512 MB, cloudflared 128 MB), `no-new-privileges`, api drops all capabilities, no
-  published ports; only `cloudflared` reaches `api:3000` through the tunnel.
+  memory limits (api 512 MB, cloudflared 128 MB), `no-new-privileges`, api/jobs/cloudflared drop all
+  capabilities, no published ports; only `cloudflared` reaches `api:3000` through the tunnel.
 - Alerts to configure with the providers (`deploy/README.md` §1): external uptime checks on
   `https://api.<domain>/health` and `https://app.<domain>/`; a dead-man's-switch ping URL in
   `LITESTREAM_HEARTBEAT_URL` (Litestream pings every 5 minutes); a daily-backup ping URL in
@@ -238,6 +248,7 @@ to the tunnel. Then verify with smoke tests and a login. RTO target: under 1 hou
 | `TUNNEL_TOKEN` | Cloudflare tunnel token | `/opt/erpkae/etc/.env` | cloudflared only; not passed to the API |
 | `NODE_ENV` | `production` | compose (`api` + jobs) | Disables demo seeding; `Secure` cookie; HSTS |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | compose (`api`) | Internal network only; never publish the port |
+| `TRUST_PROXY` | `true` | compose (`api`) | Trust `cf-connecting-ip` / `x-forwarded-for` for rate limits only on the internal container behind `cloudflared`; leave unset for direct/dev runs |
 | `DATABASE_PATH` | `/data/erpkae.db` | compose (`api` + jobs) | Persistent volume, never in the image layer |
 | `WEB_ORIGIN` | `https://<web host>` | `api.env` | Comma-separated allowlist for CORS and the Origin check |
 | `LITESTREAM_BUCKET`, `LITESTREAM_ENDPOINT`, `LITESTREAM_REGION`, `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` | R2 bucket + scoped token | `api.env` | Object Read & Write on the bucket only |
@@ -258,13 +269,22 @@ password manager — never in git or the frontend. Templates: `deploy/.env.examp
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
 
-- **API** — `pnpm install --frozen-lockfile`, `pnpm --filter @erpkae/api typecheck`,
-  `pnpm --filter @erpkae/api test` (Bun, throwaway SQLite).
-- **Web** — install, `pnpm design:check`, `pnpm typecheck`, `pnpm --filter @erpkae/web build`.
-- **Image** — `docker/build-push-action` builds `apps/api/Dockerfile` with `APP_COMMIT` (no push).
+- **API** - `pnpm install --frozen-lockfile`, `pnpm audit --audit-level high` (fails on high/critical
+  advisories), `pnpm --filter @erpkae/api typecheck`, `pnpm --filter @erpkae/api test` (Bun, throwaway
+  SQLite).
+- **Web** - install, `pnpm design:check`, `pnpm run lint` (oxlint, warnings are errors),
+  `pnpm run knip` (unused files/dependencies), `pnpm typecheck`, `pnpm --filter @erpkae/web build`.
+- **Image** - `docker/build-push-action` builds `apps/api/Dockerfile` with `APP_COMMIT` (no push).
 
-Locally: `pnpm --filter @erpkae/api test`, `pnpm typecheck`, `pnpm design:check`,
-`pnpm --filter @erpkae/web build`, and `docker build -f apps/api/Dockerfile -t erpkae-api:local .`.
+All GitHub Actions are pinned to full commit SHAs (with the release tag in a comment), checkouts use
+`persist-credentials: false`, and workflow permissions are least-privilege per job. Dependabot
+(`.github/dependabot.yml`) sends grouped weekly update PRs for npm/pnpm, GitHub Actions and Docker
+images. Repository security features enabled: Dependabot alerts + security updates, secret scanning
+and push protection.
+
+Locally: `pnpm --filter @erpkae/api test`, `pnpm typecheck`, `pnpm design:check`, `pnpm run lint`,
+`pnpm run knip`, `pnpm --filter @erpkae/web build`, and
+`docker build -f apps/api/Dockerfile -t erpkae-api:local .`.
 
 Two more workflows are in the repository but have not run against real providers yet:
 
@@ -298,9 +318,7 @@ Still pending (needs the §13 decisions and provider accounts):
 - provisioning the VPS, Cloudflare R2 bucket, Tunnel and Pages project, and setting the GitHub
   environment variables/secrets;
 - a first real run of `deploy-api.yml` and `backup-verify.yml` against those providers (and systemd
-  timer verification on the VPS);
-- a Content-Security-Policy in `apps/web/public/_headers` once the production API origin is fixed
-  (`connect-src` must name it).
+  timer verification on the VPS).
 
 Before going live, complete the open decisions in `production-plan.md` §13: domain, VPS provider and
 region, alert channel, data retention.
@@ -310,7 +328,7 @@ region, alert channel, data retention.
 | Symptom | First check | Action |
 | --- | --- | --- |
 | `/health` shows `demo: true` on real data | `SEED_DEMO`, how the DB was created | Stop writes; recreate from a clean database or a pre-demo backup; admin via `create-user` |
-| Login returns 429 | In-memory limiter (10/user, 30/IP per 15 min) | Wait for the window, or restart the API to clear counters |
+| Login returns 429 | In-memory limiter (10/user, 30/IP per 15 min; 5 wrong current passwords per account) | Wait for the window, or restart the API to clear counters |
 | Admin locked out | — | `create-user -- <username> "<name>" admin` (server: `compose.sh run --rm --no-deps create-user ...` with `api` stopped) |
 | Suspected password leak | `GET /api/audit` | Users → รีเซ็ตรหัสผ่าน (signs out all devices) or ปิดใช้งาน |
 | 5xx response | `requestId` in the response and in the API logs | Read the stack line for that id; fix forward or roll back the image |

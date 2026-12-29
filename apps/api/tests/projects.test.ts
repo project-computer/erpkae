@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { db } from '../src/db';
 import { createApp, type App } from '../src/app';
 import type { Project } from '../src/types';
 import { client, DEMO, resetDatabase } from './helpers';

@@ -115,6 +115,11 @@ describe('inventory', () => {
     for (const unitPriceSatang of [0, -5, 1.5]) {
       expect((await office.call('PATCH', '/api/inventory/i1/price', { unitPriceSatang })).status).toBe(422);
     }
-    expect(item('i1')).toEqual({ stock: 240, unit_price_satang: 15_000 });
+    // Receiving stock cannot push a level past the documented maximum (it would leave the exact integer range).
+    db.query("UPDATE inventory_items SET stock = 1000000000 WHERE id = 'i1'").run();
+    const capped = await warehouse.call('POST', '/api/inventory/i1/receive', { qty: 1 });
+    expect(capped.status).toBe(400);
+    expect(capped.body).toEqual({ message: 'จำนวนสต็อกต้องไม่เกิน 1000000000' });
+    expect(item('i1').stock).toBe(1_000_000_000);
   });
 });

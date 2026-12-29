@@ -54,7 +54,7 @@ describe('GET /api/audit', () => {
     expect(project).toMatchObject({ userName: 'พลอย ศรีสมุทร', entityType: 'project', detail: { name: 'Audit site' } });
     for (const entry of page.items) expect(entry.at).toMatch(/^20\d\d-.*Z$/);
     // Entries are numbered in the order they happened.
-    expect(page.items.map((entry) => entry.id)).toEqual([...page.items.map((entry) => entry.id)].sort((a, b) => b - a));
+    expect(page.items.map((entry) => entry.id)).toEqual(page.items.map((entry) => entry.id).sort((a, b) => b - a));
   });
 
   test('filters by entity type and id, and by entity id alone', async () => {

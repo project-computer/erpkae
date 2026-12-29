@@ -140,7 +140,7 @@ pnpm design:check  # ตรวจ light/dark ครบคู่กัน + ค�
 
 ## เริ่มต้นใช้งาน
 
-ต้องมี Node.js 24 (`.nvmrc`), pnpm 12.0.0 (`packageManager` ใน `package.json`) และ Bun 1.4.1 (`.bun-version`); ส่วน production ใช้ Docker (ดู [deploy/README.md](deploy/README.md))
+ต้องมี Node.js 24 (`.nvmrc`), pnpm 12.31.0 (`packageManager` ใน `package.json`) และ Bun 1.5.0 (`.bun-version`); ส่วน production ใช้ Docker (ดู [deploy/README.md](deploy/README.md))
 
 ```bash
 pnpm install

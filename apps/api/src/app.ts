@@ -8,6 +8,7 @@ import { isDemoDatabase } from './db';
 import { AttemptLimiter } from './rateLimit';
 import {
   ApiError,
+  MAX_STOCK,
   addInventory,
   addTask,
   approveRequisition,
@@ -47,9 +48,10 @@ import type {
 const MAX_NAME = 200;
 const MAX_UNIT = 50;
 const MAX_SATANG = 100_000_000_000_000;
-const MAX_STOCK = 1_000_000_000;
 const MAX_QTY = 1_000_000;
 const MAX_SEARCH = 100;
+/** Every endpoint accepts small JSON objects; 64 KiB is far above the largest legitimate body. */
+const MAX_BODY_BYTES = 64 * 1024;
 /** At least one non-blank character: a name made only of spaces is not a name. */
 const NON_BLANK = { minLength: 1, pattern: '\\S' } as const;
 
@@ -72,13 +74,14 @@ const webOrigins = (): string[] =>
 const SESSION_COOKIE = 'erp_session';
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
-const sessionCookie = (token: string): string => {
-  // Secure only in production: browsers refuse Secure cookies on plain http during development.
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}${secure}`;
-};
+// Secure only in production: browsers refuse Secure cookies on plain http during development.
+const secureFlag = (): string => (process.env.NODE_ENV === 'production' ? '; Secure' : '');
 
-const CLEARED_COOKIE = `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+const sessionCookie = (token: string): string =>
+  `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}${secureFlag()}`;
+
+const clearedCookie = (): string =>
+  `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureFlag()}`;
 
 const cookieToken = (cookie: string | undefined): string | null => {
   if (!cookie) return null;
@@ -136,14 +139,18 @@ type IpSource = { requestIP(req: Request): { address: string } | null } | null |
 
 /**
  * The real client IP. Behind Cloudflare Tunnel or a reverse proxy every socket comes from the
- * proxy, so the forwarded header is the only usable address. It is trustworthy because the API
- * is never reachable directly in production (it listens on 127.0.0.1 / the private container network).
+ * proxy, so the forwarded header is the only usable address. Those headers are trusted only when
+ * `TRUST_PROXY=true` is set explicitly (production compose does this), because the API must never
+ * be reachable directly: otherwise a caller could pick its own rate-limit bucket. Without it the
+ * socket address is used, which cannot be spoofed.
  */
-const clientIp = (request: Request, server: IpSource): string => {
-  const cf = request.headers.get('cf-connecting-ip');
-  if (cf) return cf.trim();
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0]!.trim();
+const clientIp = (request: Request, server: IpSource, trustProxy: boolean): string => {
+  if (trustProxy) {
+    const cf = request.headers.get('cf-connecting-ip');
+    if (cf) return cf.trim();
+    const forwarded = request.headers.get('x-forwarded-for');
+    if (forwarded) return forwarded.split(',')[0]!.trim();
+  }
   return server?.requestIP(request)?.address ?? 'unknown';
 };
 
@@ -199,13 +206,18 @@ const log = (fields: Record<string, unknown>) => console.log(JSON.stringify(fiel
 
 /**
  * Builds the HTTP app. Each call gets its own login limiters, so tests and the server never share state.
- * `now` is injectable so a test can move the clock past the login window.
+ * `now` is injectable so a test can move the clock past the login window. `trustProxy` defaults to
+ * the `TRUST_PROXY=true` environment switch (see `clientIp`).
  */
-export function createApp({ now = () => Date.now() }: { now?: () => number } = {}) {
-  // Login throttling: per client IP and per IP+username (failed attempts only).
+export function createApp({
+  now = () => Date.now(),
+  trustProxy = process.env.TRUST_PROXY === 'true',
+}: { now?: () => number; trustProxy?: boolean } = {}) {
+  // Failed-attempt throttling: login per IP / per IP+username, and current-password guesses per user.
   const LOGIN_WINDOW_MS = 15 * 60 * 1000;
   const loginIpLimiter = new AttemptLimiter(30, LOGIN_WINDOW_MS);
   const loginUserLimiter = new AttemptLimiter(10, LOGIN_WINDOW_MS);
+  const passwordLimiter = new AttemptLimiter(5, LOGIN_WINDOW_MS);
   const requestStates = new WeakMap<object, RequestState>();
   const allowedOrigins = webOrigins();
 
@@ -222,6 +234,9 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
     set.headers['x-frame-options'] = 'DENY';
     set.headers['referrer-policy'] = 'no-referrer';
     set.headers['permissions-policy'] = 'camera=(), microphone=(), geolocation=()';
+    // JSON API: nothing may be loaded or framed if a browser ever opens a response directly.
+    set.headers['content-security-policy'] = "default-src 'none'; frame-ancestors 'none'";
+    set.headers['x-permitted-cross-domain-policies'] = 'none';
     if (process.env.NODE_ENV === 'production') {
       set.headers['strict-transport-security'] = 'max-age=31536000';
     }
@@ -231,7 +246,10 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
   };
 
   return (
-    new Elysia()
+    // `maxRequestBodySize` caps streamed/chunked bodies at the Bun server level; the Content-Length
+    // check in `onRequest` below rejects declared oversized bodies before they are read (and is
+    // testable through `app.handle`).
+    new Elysia({ serve: { maxRequestBodySize: MAX_BODY_BYTES } })
       .use(
         cors({
           origin: allowedOrigins,
@@ -246,6 +264,11 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
       )
       .onRequest(({ request }) => {
         requestStates.set(request, { requestId: requestIdFor(request), startedAt: performance.now() });
+
+        const declaredLength = Number(request.headers.get('content-length'));
+        if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+          throw new ApiError(413, 'ข้อมูลมีขนาดใหญ่เกินไป');
+        }
 
         // State-changing requests must come from the web app itself (defense in depth on top of SameSite=Lax).
         if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS') {
@@ -314,7 +337,7 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
       .post(
         '/api/auth/login',
         async ({ body, request, server, set }) => {
-          const ip = clientIp(request, server);
+          const ip = clientIp(request, server, trustProxy);
           const userKey = `${ip}|${body.username.toLowerCase()}`;
           const retryAfter =
             loginIpLimiter.retryAfterSeconds(ip, now()) ??
@@ -346,16 +369,31 @@ export function createApp({ now = () => Date.now() }: { now?: () => number } = {
       .post('/api/auth/logout', ({ headers, set }) => {
         const token = sessionToken(headers);
         if (token) logout(token);
-        set.headers['Set-Cookie'] = CLEARED_COOKIE;
+        set.headers['Set-Cookie'] = clearedCookie();
         return { ok: true };
       })
       .post(
         '/api/auth/password',
-        async ({ headers, body }) => {
+        async ({ headers, body, set }) => {
           const token = sessionToken(headers);
           if (!token) throw new ApiError(401, 'กรุณาเข้าสู่ระบบ');
-          await changePassword(requireUser(headers), token, body.currentPassword, body.newPassword);
-          return { ok: true };
+          const user = requireUser(headers);
+          const retryAfter = passwordLimiter.retryAfterSeconds(user.id, now());
+          if (retryAfter !== null) {
+            set.headers['retry-after'] = String(retryAfter);
+            throw new ApiError(429, `ลองรหัสผ่านบ่อยเกินไป กรุณาลองใหม่ใน ${retryAfter} วินาที`);
+          }
+          try {
+            await changePassword(user, token, body.currentPassword, body.newPassword);
+            passwordLimiter.reset(user.id);
+            return { ok: true };
+          } catch (error) {
+            // Only wrong current-password guesses count; a weak new password or session error does not.
+            if (error instanceof ApiError && error.code === 'INVALID_CURRENT_PASSWORD') {
+              passwordLimiter.fail(user.id, now());
+            }
+            throw error;
+          }
         },
         {
           body: t.Object({

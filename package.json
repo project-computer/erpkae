@@ -2,7 +2,7 @@
   "name": "erpkae",
   "private": true,
   "version": "1.0.0",
-  "packageManager": "pnpm@12.0.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=24"
   },
@@ -14,8 +14,14 @@
     "api": "pnpm --filter @erpkae/api dev",
     "tokens": "pnpm --filter @erpkae/design-tokens generate",
     "design:check": "pnpm --filter @erpkae/design-tokens check",
+    "lint": "oxlint --deny-warnings",
+    "knip": "knip",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @erpkae/api test",
     "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "knip": "6.59.0",
+    "oxlint": "1.100.0"
   }
 }
