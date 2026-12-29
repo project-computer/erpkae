@@ -163,6 +163,9 @@ deploy/scripts/restore.sh --archive /data/import/erpkae-20261229-021500.db --new
 `--new-prefix` is required for `--timestamp` and `--archive` restores: they diverge from the current
 replica lineage, so replication continues under a new prefix and the old replica history stays
 untouched as evidence. A `--latest` restore matches the replica head and continues the same lineage.
+After switching the prefix, also update the GitHub repository variable `LITESTREAM_PATH` used by
+`.github/workflows/backup-verify.yml` to the new prefix (the server's own daily backup reads
+`api.env` and switches automatically).
 
 List restore points and inspect a plan before restoring:
 

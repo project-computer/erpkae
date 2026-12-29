@@ -13,6 +13,8 @@ name: Backup verify
 #   LITESTREAM_BUCKET, LITESTREAM_ENDPOINT
 #   optional: LITESTREAM_REGION (default auto), LITESTREAM_PATH (default erpkae),
 #             BACKUP_PREFIX (default erpkae-daily)
+#   LITESTREAM_PATH must be updated to the new prefix after a point-in-time/archive restore
+#   switches the server to a new replica lineage (restore.sh --new-prefix ...).
 # Required repository secrets:
 #   LITESTREAM_ACCESS_KEY_ID, LITESTREAM_SECRET_ACCESS_KEY  (same R2 token as the server)
 

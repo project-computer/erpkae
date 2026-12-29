@@ -209,6 +209,10 @@ head as its anchor after a fresh-volume or `--latest` restore). A restore to an 
 diverges from the replica; continuing on the same prefix would mix two histories. `restore.sh`
 therefore rewrites `LITESTREAM_PATH` in `api.env` to the new prefix before starting the API, the
 first sync uploads a fresh snapshot there, and the old prefix remains untouched as evidence.
+`backup-verify.yml` gets the replica prefix from the repository variable `LITESTREAM_PATH` (default
+`erpkae`): after a restore that switches the prefix, update that repository variable too (or set it
+to the new prefix), otherwise the weekly drill keeps checking the old, frozen lineage while the
+server's `daily-backup` already follows `api.env` automatically.
 
 **Full VPS loss (fresh host):** provision the host as in §1 with the same `/opt/erpkae/etc/.env`
 (same tunnel token) and `api.env` (same R2 token and current `LITESTREAM_PATH`), make sure the old
