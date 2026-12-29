@@ -1,8 +1,9 @@
 name: Deploy API
 
-# Push to main → immutable image ghcr.io/<owner>/erpkae-api:sha-<short> → VPS via SSH:
-# pull, stop api, run migrations in a one-off container, start, wait for health; then run the
-# public smoke test. If the smoke test fails the previous image is restored and smoke-tested again.
+# Manual dispatch from main only (no VPS is provisioned yet; no automatic deploy on push):
+# immutable image ghcr.io/<owner>/erpkae-api:sha-<short> → VPS via SSH: pull, stop api, run
+# migrations in a one-off container, start, wait for health; then run the public smoke test. If
+# the smoke test fails the previous image is restored and smoke-tested again.
 #
 # Required GitHub configuration (Settings → Environments → "production"; see deploy/README.md):
 #   Variables:        API_BASE_URL (https://api.<domain>), WEB_BASE_URL (https://app.<domain>)
@@ -13,16 +14,18 @@ name: Deploy API
 # The VPS must already have the repo at DEPLOY_APP_DIR, env files in DEPLOY_ETC_DIR, and a
 # read-only GHCR login (deploy/README.md §1-2). Deploys are only allowed from main.
 
+# Manual only until the VPS and the `production` environment are provisioned. To re-enable
+# deploys on push later, uncomment the push trigger:
+#   push:
+#     branches: [main]
+#     paths:
+#       - 'apps/api/**'
+#       - 'deploy/**'
+#       - 'package.json'
+#       - 'pnpm-lock.yaml'
+#       - 'pnpm-workspace.yaml'
+#       - '.github/workflows/deploy-api.yml'
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/api/**'
-      - 'deploy/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - '.github/workflows/deploy-api.yml'
   workflow_dispatch:
 
 concurrency:

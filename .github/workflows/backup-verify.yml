@@ -1,6 +1,6 @@
 name: Backup verify
 
-# Scheduled restore drill (production plan §9.1):
+# Restore drill (production plan §9.1), manual dispatch only until R2 backups exist:
 #   1. restores the latest Litestream replica from the private bucket and verifies it
 #      (integrity, foreign keys, schema migrations, row counts);
 #   2. boots the API against the restored copy with NODE_ENV=production and runs the public smoke
@@ -18,9 +18,11 @@ name: Backup verify
 # Required repository secrets:
 #   LITESTREAM_ACCESS_KEY_ID, LITESTREAM_SECRET_ACCESS_KEY  (same R2 token as the server)
 
+# Manual only until the repository R2 variables/secrets are configured and backups are running.
+# Re-enable the weekly schedule by uncommenting:
+#   schedule:
+#     - cron: '30 3 * * 1' # Mondays 03:30 UTC, after the 02:15 UTC daily backup
 on:
-  schedule:
-    - cron: '30 3 * * 1' # Mondays 03:30 UTC, after the 02:15 UTC daily backup
   workflow_dispatch:
 
 permissions:
