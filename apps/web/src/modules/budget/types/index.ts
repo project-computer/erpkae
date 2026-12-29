@@ -18,3 +18,7 @@ export interface Project {
   remainingDays: number;
   tasks: Task[];
 }
+
+export interface CreateProjectInput {
+  name: string;
+}

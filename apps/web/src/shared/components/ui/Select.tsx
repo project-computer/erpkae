@@ -12,6 +12,7 @@ import {
   SELECT_OPTION,
   SELECT_PANEL,
   SELECT_TRIGGER,
+  SELECT_TRIGGER_QUIET,
 } from '@/shared/components/form/styles';
 import { Icon } from './Icon';
 
@@ -22,9 +23,15 @@ type Props = {
   options: SelectOption[];
   onChange: (value: string) => void;
   labelledBy?: string;
+  /** Accessible name when the trigger has no visible label (the quiet variant in a page header). */
+  ariaLabel?: string;
   name?: string;
   disabled?: boolean;
   placeholder?: string;
+  /** `quiet` reads as caption text inside a line; the default is a bordered form control. */
+  variant?: 'default' | 'quiet';
+  /** Widens the list so long option labels stay readable under a narrow trigger. */
+  panelMinWidth?: number;
 };
 
 const PANEL_GAP = 4;
@@ -42,9 +49,12 @@ export function Select({
   options,
   onChange,
   labelledBy,
+  ariaLabel,
   name,
   disabled = false,
   placeholder,
+  variant = 'default',
+  panelMinWidth = 0,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -84,7 +94,8 @@ export function Select({
     const rect = trigger.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom - PANEL_GAP - VIEWPORT_MARGIN;
     const spaceAbove = rect.top - PANEL_GAP - VIEWPORT_MARGIN;
-    panel.style.width = `${rect.width}px`;
+    const width = Math.max(rect.width, panelMinWidth);
+    panel.style.width = `${width}px`;
     panel.style.maxHeight = `${Math.max(
       64,
       Math.min(PANEL_MAX_HEIGHT, Math.max(spaceBelow, spaceAbove))
@@ -94,10 +105,12 @@ export function Select({
     const top = above
       ? Math.max(VIEWPORT_MARGIN, rect.top - PANEL_GAP - height)
       : Math.min(window.innerHeight - VIEWPORT_MARGIN - height, rect.bottom + PANEL_GAP);
+    // A widened panel must not run off the right edge of the viewport.
+    const left = Math.max(VIEWPORT_MARGIN, Math.min(rect.left, window.innerWidth - VIEWPORT_MARGIN - width));
     panel.style.top = `${top}px`;
-    panel.style.left = `${rect.left}px`;
+    panel.style.left = `${left}px`;
     panel.style.setProperty('--ui-origin', above ? 'bottom center' : 'top center');
-  }, []);
+  }, [panelMinWidth]);
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -222,11 +235,12 @@ export function Select({
         ref={triggerRef}
         type="button"
         role="combobox"
-        className={SELECT_TRIGGER}
+        className={variant === 'quiet' ? SELECT_TRIGGER_QUIET : SELECT_TRIGGER}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
         aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : ariaLabel}
         aria-activedescendant={open && activeIndex >= 0 ? optionId(activeIndex) : undefined}
         disabled={disabled}
         onClick={() => (open ? close() : openList())}
@@ -234,7 +248,7 @@ export function Select({
       >
         <span
           className={`min-w-0 overflow-hidden text-ellipsis whitespace-nowrap ${
-            selected ? '' : 'text-sub'
+            selected || variant === 'quiet' ? '' : 'text-sub'
           }`}
         >
           {selected?.label ?? placeholder ?? ''}
@@ -254,6 +268,7 @@ export function Select({
         popover="auto"
         className={SELECT_PANEL}
         aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : ariaLabel}
       >
         {options.length === 0 ? (
           <div className={SELECT_EMPTY}>ไม่มีตัวเลือก</div>

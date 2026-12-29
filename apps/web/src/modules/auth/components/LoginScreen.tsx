@@ -2,10 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { ThemeControl } from '@/shared/components/ui/ThemeControl';
 import { btn } from '@/shared/components/ui/styles';
 import { FIELD, FIELD_LABEL, INPUT, PREVIEW_WARN } from '@/shared/components/form/styles';
+import { useHealth } from '@/shared/hooks/useHealth';
+import { errorMessage } from '@/shared/lib/errors';
 import type { ThemeMode } from '@/shared/types/theme';
-
-/** Demo shortcuts are only shown in dev builds; production builds never reveal demo credentials. */
-const SHOW_DEMO_ACCOUNTS = import.meta.env.DEV;
 
 const DEMO_ACCOUNTS = [
   { username: 'somchai', role: 'นายช่าง' },
@@ -25,6 +24,9 @@ export function LoginScreen({ onLogin, themeMode, onThemeMode }: Props) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The shortcuts only appear when the API says this database holds demo data (`GET /health`),
+  // so a deployment with real accounts never advertises a password, whatever the build mode.
+  const { health, online, checking: checkingHealth } = useHealth();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -33,7 +35,7 @@ export function LoginScreen({ onLogin, themeMode, onThemeMode }: Props) {
     try {
       await onLogin(username.trim(), password);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ');
+      setError(errorMessage(err, 'เชื่อมต่อ API ไม่ได้ กรุณาลองใหม่'));
     } finally {
       setBusy(false);
     }
@@ -87,7 +89,13 @@ export function LoginScreen({ onLogin, themeMode, onThemeMode }: Props) {
           </button>
         </form>
 
-        {SHOW_DEMO_ACCOUNTS && (
+        {!checkingHealth && !online && (
+          <p className={`${PREVIEW_WARN} mt-3`} role="alert">
+            เชื่อมต่อ API ไม่ได้
+          </p>
+        )}
+
+        {health?.demo && (
           <div className="mt-[22px] flex flex-col gap-2 border-t border-line pt-4">
             <p className={FIELD_LABEL}>บัญชีเดโม · รหัสผ่าน demo1234</p>
             <div className="flex flex-wrap gap-1.5">

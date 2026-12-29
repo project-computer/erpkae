@@ -2,11 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { useAuthStore } from '@/app/store/authStore';
 import { UNAUTHORIZED_EVENT } from '@/shared/constants/storage';
-import { getToken, setToken } from '@/shared/lib/apiClient';
 import { authApi } from '../api/authApi';
 import { AuthContext, type AuthContextValue } from '../context';
 
-/** Restores a stored token, exposes sign-in/sign-out and clears role-scoped caches on auth changes. */
+/**
+ * Checks for an existing session on open, exposes sign-in/sign-out and clears role-scoped caches on
+ * auth changes. The session itself is an HttpOnly cookie owned by the API; this provider only
+ * mirrors "who is signed in" for the UI.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const user = useAuthStore((state) => state.user);
   const checking = useAuthStore((state) => state.checking);
@@ -16,10 +19,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!getToken()) {
-      setChecking(false);
-      return;
-    }
     let alive = true;
     authApi
       .me()
@@ -27,7 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (alive) setUser(nextUser);
       })
       .catch(() => {
-        /* 401 clears the token and raises the unauthorized event */
+        /* No session (401), or the API cannot be reached: both leave the login card in place. */
       })
       .finally(() => {
         if (alive) setChecking(false);
@@ -48,10 +47,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (username: string, password: string) => {
-      const res = await authApi.login(username, password);
+      // The API sets the session cookie; only the user profile comes back in the body.
+      const { user: signedIn } = await authApi.login(username, password);
       queryClient.clear();
-      setToken(res.token);
-      setUser(res.user);
+      setUser(signedIn);
     },
     [queryClient, setUser]
   );
@@ -62,7 +61,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* the local session is cleared regardless */
     }
-    setToken(null);
     reset();
     queryClient.clear();
   }, [queryClient, reset]);

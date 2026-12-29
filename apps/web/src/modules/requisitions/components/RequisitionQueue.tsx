@@ -1,45 +1,64 @@
-import { SEARCH_INPUT } from '@/shared/components/form/styles';
-import { Icon } from '@/shared/components/ui/Icon';
+import { SearchInput } from '@/shared/components/form/SearchInput';
 import {
   PANEL,
+  PANEL_COUNT,
   PANEL_HEAD,
   PANEL_TITLE,
   SK_LINE,
   SK_WIDTH,
+  btn,
 } from '@/shared/components/ui/styles';
-import { moneyOrDash, qtyText } from '@/shared/utils/format';
+import { moneyOrDash, num, qtyText } from '@/shared/utils/format';
 import { REQUISITION_FILTERS, type RequisitionFilter } from '../constants';
-import type { Requisition } from '../types';
+import type { Requisition, RequisitionCounts } from '../types';
 import { StatusPill } from './StatusPill';
 
 type Props = {
-  filtered: Requisition[];
-  counts: Record<RequisitionFilter, number>;
+  items: Requisition[];
+  /** Rows that match the current tab and search, across every page. */
+  total: number;
+  /** Tab counts; undefined until the first page has loaded. */
+  counts: RequisitionCounts | undefined;
   filter: RequisitionFilter;
   search: string;
   activeId: string | null;
   loading: boolean;
+  /** Another tab or search is loading under the rows that are already shown. */
+  refreshing: boolean;
+  loadingMore: boolean;
+  hasMore: boolean;
+  /** The largest page the server returns is on screen; the rest needs a narrower tab or search. */
+  capped: boolean;
   hiddenOnMobile: boolean;
   canSeePrice: boolean;
   onFilterChange: (filter: RequisitionFilter) => void;
   onSearchChange: (search: string) => void;
   onSelect: (id: string) => void;
+  onLoadMore: () => void;
 };
 
-/** Searchable, status-filtered requisition queue (left pane on desktop). */
+/** Searchable, status-filtered requisition queue (left pane on desktop). Rows come from the server. */
 export function RequisitionQueue({
-  filtered,
+  items,
+  total,
   counts,
   filter,
   search,
   activeId,
   loading,
+  refreshing,
+  loadingMore,
+  hasMore,
+  capped,
   hiddenOnMobile,
   canSeePrice,
   onFilterChange,
   onSearchChange,
   onSelect,
+  onLoadMore,
 }: Props) {
+  const emptyText = search.trim() ? 'ไม่พบใบเบิกที่ค้นหา' : 'ไม่มีใบเบิกในสถานะนี้';
+
   return (
     <section
       className={`${PANEL} ${hiddenOnMobile ? 'max-lg:hidden' : ''}`}
@@ -47,19 +66,7 @@ export function RequisitionQueue({
     >
       <div className={PANEL_HEAD}>
         <h2 className={PANEL_TITLE}>คิวใบเบิก</h2>
-        <div className="relative flex min-w-[110px] flex-[0_1_160px] items-center">
-          <Icon name="search" size={14} className="pointer-events-none absolute left-2 text-sub" />
-          <input
-            className={SEARCH_INPUT}
-            type="search"
-            name="q"
-            autoComplete="off"
-            placeholder="ค้นหา…"
-            aria-label="ค้นหาใบเบิก"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-        </div>
+        <SearchInput value={search} onChange={onSearchChange} label="ค้นหาใบเบิก" />
       </div>
       <div
         className="flex overflow-x-auto border-b border-line px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -75,12 +82,20 @@ export function RequisitionQueue({
           >
             {f.label}
             <span className="ml-[5px] font-mono text-caption font-medium text-sub tabular-nums">
-              {counts[f.id]}
+              {counts ? num(counts[f.id]) : '–'}
             </span>
           </button>
         ))}
       </div>
-      <ul className="m-0 max-h-[620px] list-none overflow-y-auto overscroll-contain p-0 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent] max-split:max-h-[420px] max-mobile:max-h-none">
+      <ul
+        className="m-0 max-h-[620px] list-none overflow-y-auto overscroll-contain p-0 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent] max-split:max-h-[420px] max-mobile:max-h-none"
+        aria-busy={refreshing || undefined}
+      >
+        {refreshing && (
+          <li className="border-b border-line px-6 py-1.5 text-caption text-sub" aria-live="polite">
+            กำลังอัปเดต…
+          </li>
+        )}
         {loading && (
           <>
             {[0, 1, 2].map((i) => (
@@ -92,10 +107,10 @@ export function RequisitionQueue({
             ))}
           </>
         )}
-        {!loading && filtered.length === 0 && (
-          <li className="px-6 py-8 text-center text-small text-sub">ไม่มีใบเบิกในสถานะนี้</li>
+        {!loading && items.length === 0 && !refreshing && (
+          <li className="px-6 py-8 text-small text-sub">{emptyText}</li>
         )}
-        {filtered.map((req) => (
+        {items.map((req) => (
           <li key={req.id} className="last:[&>button]:border-b-0">
             <button
               type="button"
@@ -126,6 +141,25 @@ export function RequisitionQueue({
             </button>
           </li>
         ))}
+        {!loading && (hasMore || capped) && (
+          <li className="flex min-h-10 items-center justify-between gap-3 px-6 py-1.5">
+            <span className={PANEL_COUNT}>
+              {num(items.length)} / {num(total)}
+            </span>
+            {hasMore ? (
+              <button
+                type="button"
+                className={btn('ghost', 'sm')}
+                disabled={loadingMore}
+                onClick={onLoadMore}
+              >
+                {loadingMore ? 'กำลังโหลด…' : 'โหลดเพิ่ม'}
+              </button>
+            ) : (
+              <span className="text-caption text-sub">ระบุสถานะหรือคำค้นให้แคบลง</span>
+            )}
+          </li>
+        )}
       </ul>
     </section>
   );

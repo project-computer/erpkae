@@ -1,6 +1,6 @@
 import type { Role } from '@/modules/auth';
 import type { Project, Task } from '@/modules/budget';
-import type { InventoryItem } from '@/modules/inventory';
+import { LOW_STOCK } from '@/modules/inventory';
 import { Icon } from '@/shared/components/ui/Icon';
 import { Meter } from '@/shared/components/ui/Meter';
 import {
@@ -21,8 +21,8 @@ import { WorkflowSteps } from './WorkflowSteps';
 
 type Props = {
   active: Requisition | null;
+  /** The project this requisition belongs to; supplies the task budget context. */
   project?: Project;
-  activeItem?: InventoryItem;
   activeTask?: Task;
   role: Role;
   canSeePrice: boolean;
@@ -32,11 +32,22 @@ type Props = {
   onAction: (kind: RequisitionAction, req: Requisition) => void;
 };
 
+/** A "when, by whom" cell of the metadata grid; absent until that step has happened. */
+function ActedAt({ label, at, by }: { label: string; at: string | null; by: string | null }) {
+  if (!at) return null;
+  return (
+    <div className="min-w-0">
+      <dt className="text-caption text-sub">{label}</dt>
+      <dd className="mt-0.5 text-small [overflow-wrap:anywhere]">{timeText(at)}</dd>
+      {by && <dd className="mt-px text-caption text-sub [overflow-wrap:anywhere]">{by}</dd>}
+    </div>
+  );
+}
+
 /** Right-hand detail pane for the selected requisition, including role actions and context. */
 export function RequisitionDetail({
   active,
   project,
-  activeItem,
   activeTask,
   role,
   canSeePrice,
@@ -117,12 +128,10 @@ export function RequisitionDetail({
                 </dd>
               </div>
             )}
-            <div className="min-w-0">
-              <dt className="text-caption text-sub">ยื่นเมื่อ</dt>
-              <dd className="mt-0.5 text-small [overflow-wrap:anywhere]">
-                {timeText(active.createdAt)}
-              </dd>
-            </div>
+            <ActedAt label="ยื่นเมื่อ" at={active.createdAt} by={active.createdByName} />
+            <ActedAt label="อนุมัติเมื่อ" at={active.approvedAt} by={active.approvedByName} />
+            <ActedAt label="ปฏิเสธเมื่อ" at={active.rejectedAt} by={active.rejectedByName} />
+            <ActedAt label="จ่ายเมื่อ" at={active.issuedAt} by={active.issuedByName} />
           </dl>
 
           <div className="mb-6 flex flex-wrap items-center gap-2 empty:hidden">
@@ -156,33 +165,31 @@ export function RequisitionDetail({
           </div>
 
           <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-8 gap-y-6 border-t border-line pt-6 max-mobile:gap-y-5">
-            {activeItem && (
-              <section className="min-w-0" aria-label="สต็อกของวัสดุนี้">
-                <h3 className="text-label font-medium text-sub">สต็อกในคลัง</h3>
-                <p className="mt-2 flex items-baseline gap-1.5">
-                  <span className={`${MONO} text-display leading-none font-semibold`}>
-                    {num(activeItem.stock)}
-                  </span>
-                  <span className="text-small text-sub">{activeItem.unit}</span>
+            <section className="min-w-0" aria-label="สต็อกของวัสดุนี้">
+              <h3 className="text-label font-medium text-sub">สต็อกในคลัง</h3>
+              <p className="mt-2 flex items-baseline gap-1.5">
+                <span className={`${MONO} text-display leading-none font-semibold`}>
+                  {num(active.itemStock)}
+                </span>
+                <span className="text-small text-sub">{active.unit}</span>
+              </p>
+              <p className="mt-2 flex items-center gap-[5px] text-caption font-semibold text-ink">
+                <span
+                  className={`${STATUS_MARK} ${
+                    active.itemStock <= LOW_STOCK ? STATUS_TONE.danger : STATUS_TONE.success
+                  }`}
+                  aria-hidden="true"
+                >
+                  {active.itemStock <= LOW_STOCK ? '!' : '✓'}
+                </span>
+                {active.itemStock <= LOW_STOCK ? 'สต็อกต่ำ' : 'พร้อมจ่าย'}
+              </p>
+              {canSeePrice && active.itemUnitPrice !== null && (
+                <p className="mt-2 text-caption text-sub [overflow-wrap:anywhere]">
+                  ราคาทุน {money(active.itemUnitPrice)}/{active.unit}
                 </p>
-                <p className="mt-2 flex items-center gap-[5px] text-caption font-semibold text-ink">
-                  <span
-                    className={`${STATUS_MARK} ${
-                      activeItem.stock <= 20 ? STATUS_TONE.danger : STATUS_TONE.success
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {activeItem.stock <= 20 ? '!' : '✓'}
-                  </span>
-                  {activeItem.stock <= 20 ? 'สต็อกต่ำ' : 'พร้อมจ่าย'}
-                </p>
-                {canSeePrice && activeItem.unitPrice !== null && (
-                  <p className="mt-2 text-caption text-sub [overflow-wrap:anywhere]">
-                    ราคาทุน {money(activeItem.unitPrice)}/{activeItem.unit}
-                  </p>
-                )}
-              </section>
-            )}
+              )}
+            </section>
 
             {activeTask && role !== 'warehouse' && (
               <section className="min-w-0" aria-label="งบของหมวดงานนี้">

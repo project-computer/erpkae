@@ -4,6 +4,7 @@ import { budgetRoutes } from '@/modules/budget';
 import { dashboardRoutes } from '@/modules/dashboard';
 import { inventoryRoutes } from '@/modules/inventory';
 import { requisitionsRoutes } from '@/modules/requisitions';
+import { usersRoutes } from '@/modules/users';
 import type {
   AppRoute,
   Navigate,
@@ -17,6 +18,7 @@ export const appRoutes: AppRoute<Role>[] = [
   ...requisitionsRoutes,
   ...inventoryRoutes,
   ...budgetRoutes,
+  ...usersRoutes,
 ];
 
 export const defaultRoute = dashboardRoutes[0]!;

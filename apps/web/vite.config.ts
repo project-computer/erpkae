@@ -12,7 +12,9 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      // Same-origin in development, so the session cookie needs no CORS and is set on localhost.
       '/api': 'http://127.0.0.1:3000',
+      '/health': 'http://127.0.0.1:3000',
     },
   },
 });

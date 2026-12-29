@@ -24,19 +24,32 @@ import { useAddInventory } from '../hooks/useInventory';
 type Props = {
   open: boolean;
   onClose: () => void;
+  /**
+   * Office adds a material together with its price. Warehouse adds one without: it cannot be
+   * requested until office sets a price.
+   */
+  priced: boolean;
 };
 
 /** Keeps the native dialog mounted for focus return; the form remounts clean on every open. */
-export function ReceiveInventoryDialog({ open, onClose }: Props) {
+export function AddMaterialDialog({ open, onClose, priced }: Props) {
   const titleId = useId();
   return (
     <Dialog open={open} onClose={onClose} labelledBy={titleId} variant="form">
-      {open && <ReceiveInventoryForm titleId={titleId} onClose={onClose} />}
+      {open && <AddMaterialForm key={String(priced)} titleId={titleId} priced={priced} onClose={onClose} />}
     </Dialog>
   );
 }
 
-function ReceiveInventoryForm({ titleId, onClose }: { titleId: string; onClose: () => void }) {
+function AddMaterialForm({
+  titleId,
+  priced,
+  onClose,
+}: {
+  titleId: string;
+  priced: boolean;
+  onClose: () => void;
+}) {
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('');
   const [stock, setStock] = useState('');
@@ -45,18 +58,26 @@ function ReceiveInventoryForm({ titleId, onClose }: { titleId: string; onClose: 
   const addInventory = useAddInventory();
   const { notify } = useToast();
 
+  const priceNum = Number(price);
+  const invalid =
+    !name.trim() ||
+    !unit.trim() ||
+    !Number.isInteger(Number(stock)) ||
+    Number(stock) < 0 ||
+    (priced && (!Number.isInteger(priceNum) || priceNum <= 0));
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !unit.trim() || Number(price) <= 0) return;
+    if (invalid) return;
     setError(null);
     try {
       await addInventory.mutateAsync({
         name: name.trim(),
         unit: unit.trim(),
-        stock: Number(stock) || 0,
-        unitPrice: Number(price),
+        stock: Number(stock),
+        ...(priced ? { unitPrice: priceNum } : {}),
       });
-      notify('รับวัสดุเข้าคลังแล้ว');
+      notify(priced ? 'เพิ่มวัสดุแล้ว' : 'รับเข้าคลังแล้ว');
       onClose();
     } catch (err) {
       setError(errorMessage(err, 'บันทึกไม่สำเร็จ'));
@@ -67,7 +88,7 @@ function ReceiveInventoryForm({ titleId, onClose }: { titleId: string; onClose: 
     <form className={MODAL_CARD_FORM} onSubmit={(e) => void handleSubmit(e)}>
       <div className={MODAL_HEAD}>
         <h2 id={titleId} className={MODAL_TITLE}>
-          รับวัสดุเข้าคลัง
+          {priced ? 'เพิ่มวัสดุ' : 'รับวัสดุใหม่เข้าคลัง'}
         </h2>
       </div>
       <div className={FORM_GRID}>
@@ -77,6 +98,7 @@ function ReceiveInventoryForm({ titleId, onClose }: { titleId: string; onClose: 
             className={INPUT}
             name="name"
             autoComplete="off"
+            maxLength={200}
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -89,6 +111,7 @@ function ReceiveInventoryForm({ titleId, onClose }: { titleId: string; onClose: 
               className={INPUT}
               name="unit"
               autoComplete="off"
+              maxLength={50}
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
               placeholder="เช่น ถุง, เส้น, คิว"
@@ -96,37 +119,55 @@ function ReceiveInventoryForm({ titleId, onClose }: { titleId: string; onClose: 
             />
           </label>
           <label className={`${FIELD} ${FIELD_ROW_ITEM} ${FIELD_QTY}`}>
-            <span className={FIELD_LABEL}>จำนวนรับเข้า</span>
+            <span className={FIELD_LABEL}>{priced ? 'จำนวนเริ่มต้น' : 'จำนวนรับเข้า'}</span>
             <input
               className={INPUT}
               type="number"
               name="stock"
               min={0}
+              step={1}
               value={stock}
               onChange={(e) => setStock(e.target.value)}
-            />
-          </label>
-          <label className={`${FIELD} ${FIELD_ROW_ITEM} ${FIELD_QTY}`}>
-            <span className={FIELD_LABEL}>ราคา/หน่วย</span>
-            <input
-              className={INPUT}
-              type="number"
-              name="unitPrice"
-              min={1}
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
               required
             />
           </label>
+          {priced && (
+            <label className={`${FIELD} ${FIELD_ROW_ITEM} ${FIELD_QTY}`}>
+              <span className={FIELD_LABEL}>ราคา/หน่วย (บาท)</span>
+              <input
+                className={INPUT}
+                type="number"
+                name="unitPrice"
+                min={1}
+                step={1}
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                required
+              />
+            </label>
+          )}
         </div>
+        {!priced && <p className="text-caption text-sub">วัสดุจะยังเบิกไม่ได้จนกว่าออฟฟิศจะตั้งราคา</p>}
+        {error && (
+          <p className={PREVIEW_WARN} role="alert">
+            {error}
+          </p>
+        )}
       </div>
-      {error && <p className={PREVIEW_WARN}>{error}</p>}
       <div className={MODAL_ACTIONS}>
         <button type="button" className={btn('secondary')} onClick={onClose}>
           ยกเลิก
         </button>
-        <button type="submit" className={btn('primary')} disabled={addInventory.isPending}>
-          {addInventory.isPending ? 'กำลังบันทึก…' : 'รับเข้าคลัง'}
+        <button
+          type="submit"
+          className={btn('primary')}
+          disabled={addInventory.isPending || invalid}
+        >
+          {addInventory.isPending
+            ? 'กำลังบันทึก…'
+            : priced
+              ? 'เพิ่มวัสดุ'
+              : 'รับเข้าคลัง'}
         </button>
       </div>
     </form>

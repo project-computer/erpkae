@@ -4,4 +4,4 @@ export { LoginScreen } from './components/LoginScreen';
 export { useAuth } from './hooks/useAuth';
 export { AuthProvider } from './providers/AuthProvider';
 export { canSeePrice, ROLE_LABEL } from './permissions';
-export type { LoginResponse, Role, User } from './types';
+export type { LoginResponse, Role, User, UserAccount } from './types';

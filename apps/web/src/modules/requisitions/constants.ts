@@ -1,3 +1,4 @@
+import type { Role } from '@/modules/auth';
 import type { ReqStatus } from './types';
 
 export type RequisitionFilter = 'all' | ReqStatus | 'closed';
@@ -8,6 +9,14 @@ export const REQUISITION_FILTERS: { id: RequisitionFilter; label: string }[] = [
   { id: 'pending_warehouse', label: 'รอจ่ายของ' },
   { id: 'closed', label: 'ปิดแล้ว' },
 ];
+
+/** The tab each role opens on: the queue they have to act on, or everything for read-only roles. */
+export const DEFAULT_FILTER: Record<Role, RequisitionFilter> = {
+  admin: 'pending_admin',
+  warehouse: 'pending_warehouse',
+  engineer: 'all',
+  office: 'all',
+};
 
 /** Status vocabulary from DESIGN.md: tone rides on the typographic mark, never color alone. */
 export const REQUISITION_STATUS: Record<

@@ -15,6 +15,13 @@ export const SEARCH_INPUT = `${CONTROL_BASE} h-[34px] pl-[27px] pr-2.5 text-labe
 export const SELECT_TRIGGER =
   'ui-field flex h-[34px] w-full cursor-pointer items-center justify-between gap-2 rounded-control border border-line bg-surface py-0 pr-2 pl-2.5 text-left font-sans text-small font-normal text-ink disabled:cursor-not-allowed disabled:opacity-45 max-mobile:h-11 max-mobile:text-body';
 
+/**
+ * Quiet variant for a select that sits inside a line of text (the project picker in a page
+ * header): it reads as caption text until hovered or opened, and still meets the 36px touch target.
+ */
+export const SELECT_TRIGGER_QUIET =
+  'ui-focus -ml-2 inline-flex h-7 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-control border-0 bg-transparent px-2 font-sans text-caption text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-muted hover:text-ink aria-expanded:bg-muted aria-expanded:text-ink disabled:cursor-not-allowed disabled:opacity-45 max-mobile:h-9';
+
 export const SELECT_PANEL =
   'ui-pop-in fixed inset-auto z-[70] m-0 overflow-y-auto overscroll-contain rounded-container border border-line bg-elevated p-1 text-ink shadow-pop [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]';
 export const SELECT_OPTION =

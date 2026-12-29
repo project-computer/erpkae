@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import type { Project } from '@/modules/budget';
 import type { InventoryItem } from '@/modules/inventory';
 import {
@@ -28,6 +28,7 @@ import { useCreateRequisition } from '../hooks/useRequisitions';
 type Props = {
   open: boolean;
   project?: Project;
+  /** Materials offered for request; only priced ones can be requisitioned. */
   inventory: InventoryItem[];
   onClose: () => void;
   onCreated: (id: string) => void;
@@ -36,13 +37,15 @@ type Props = {
 /** Keeps the native dialog mounted for focus return; the form remounts clean on every open. */
 export function CreateRequisitionDialog({ open, project, inventory, onClose, onCreated }: Props) {
   const titleId = useId();
+  // A material without a price cannot be requisitioned; office sets the price first.
+  const priced = inventory.filter((item) => item.priced);
   return (
     <Dialog open={open} onClose={onClose} labelledBy={titleId} variant="form">
       {open && (
         <CreateRequisitionForm
           titleId={titleId}
           project={project}
-          inventory={inventory}
+          inventory={priced}
           onClose={onClose}
           onCreated={onCreated}
         />
@@ -72,6 +75,11 @@ function CreateRequisitionForm({
   const itemLabelId = useId();
   const createRequisition = useCreateRequisition();
   const { notify } = useToast();
+
+  // The stock list can arrive after the form opens: fall back to the first material once it does.
+  useEffect(() => {
+    if (!inventory.some((item) => item.id === itemId)) setItemId(inventory[0]?.id ?? '');
+  }, [inventory, itemId]);
 
   const reqItem = inventory.find((i) => i.id === itemId);
   const qtyNum = Number(qty) || 0;
@@ -154,7 +162,11 @@ function CreateRequisitionForm({
           </span>
           {stockShort && <span className={PREVIEW_WARN}>สต็อกไม่พอสำหรับจำนวนนี้</span>}
         </div>
-        {error && <p className={PREVIEW_WARN}>{error}</p>}
+        {error && (
+          <p className={PREVIEW_WARN} role="alert">
+            {error}
+          </p>
+        )}
       </div>
       <div className={MODAL_ACTIONS}>
         <button type="button" className={btn('secondary')} onClick={onClose}>
@@ -163,7 +175,7 @@ function CreateRequisitionForm({
         <button
           type="submit"
           className={btn('primary')}
-          disabled={createRequisition.isPending || stockShort}
+          disabled={createRequisition.isPending || stockShort || !taskId || !itemId}
         >
           {createRequisition.isPending ? 'กำลังส่ง…' : 'ส่งใบเบิก'}
         </button>

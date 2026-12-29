@@ -1,13 +1,15 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { canSeePrice, useAuth } from '@/modules/auth';
-import { useProjects } from '@/modules/budget';
+import { ProjectContext, useSelectedProject } from '@/modules/budget';
 import { useInventory, type InventoryItem } from '@/modules/inventory';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
-import { btn } from '@/shared/components/ui/styles';
+import { PANEL, PANEL_BODY, btn } from '@/shared/components/ui/styles';
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useToast } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { useNavigation } from '@/shared/lib/navigation';
-import { daysText } from '@/shared/utils/format';
 import { CreateRequisitionDialog } from '../components/CreateRequisitionDialog';
 import {
   RequisitionConfirmDialog,
@@ -15,44 +17,65 @@ import {
 } from '../components/RequisitionConfirmDialog';
 import { RequisitionDetail } from '../components/RequisitionDetail';
 import { RequisitionQueue } from '../components/RequisitionQueue';
-import type { RequisitionFilter } from '../constants';
+import { DEFAULT_FILTER, type RequisitionFilter } from '../constants';
 import {
   useApproveRequisition,
   useIssueRequisition,
-  useRejectRequisition,
+  useRequisition,
   useRequisitions,
+  useRejectRequisition,
 } from '../hooks/useRequisitions';
 import { canCreateRequisition } from '../permissions';
-import type { Requisition } from '../types';
 
-const EMPTY_REQUISITIONS: Requisition[] = [];
 const EMPTY_INVENTORY: InventoryItem[] = [];
+/** Rows per step of "โหลดเพิ่ม". The server returns at most 200 rows in one response. */
+const PAGE_SIZE = 50;
+const MAX_ROWS = 200;
 
 export function RequisitionsPage() {
   const { user } = useAuth();
   const { location, navigate } = useNavigation();
   const locationSearch = location.search;
   const { notify } = useToast();
-  const projectsQuery = useProjects();
-  const inventoryQuery = useInventory();
-  const requisitionsQuery = useRequisitions();
-  const approveRequisition = useApproveRequisition();
-  const rejectRequisition = useRejectRequisition();
-  const issueRequisition = useIssueRequisition();
+  const role = user?.role ?? 'engineer';
+  const seePrice = canSeePrice(role);
 
-  const [filter, setFilter] = useState<RequisitionFilter>('all');
+  const {
+    project,
+    projects,
+    isLoading: projectsLoading,
+    error: projectsError,
+    refetch: refetchProjects,
+  } = useSelectedProject();
+  const projectId = project?.id;
+  const inventoryQuery = useInventory();
+
+  // Each role opens on the queue it has to act on.
+  const [filter, setFilter] = useState<RequisitionFilter>(() => DEFAULT_FILTER[role]);
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const role = user?.role ?? 'engineer';
-  const seePrice = canSeePrice(role);
-  const project = projectsQuery.data?.[0];
+  // Matching happens on the server, once typing pauses.
+  const term = useDebouncedValue(search.trim(), 300);
+  const pageQuery = useRequisitions(
+    { projectId, status: filter, q: term || undefined, limit },
+    { enabled: projectId !== undefined }
+  );
+  const page = pageQuery.data;
   const inventory = inventoryQuery.data ?? EMPTY_INVENTORY;
-  const requisitions = requisitionsQuery.data ?? EMPTY_REQUISITIONS;
-  const loading =
-    projectsQuery.isLoading || inventoryQuery.isLoading || requisitionsQuery.isLoading;
+
+  // A new tab or search starts again from the first page.
+  const changeFilter = useCallback((next: RequisitionFilter) => {
+    setFilter(next);
+    setLimit(PAGE_SIZE);
+  }, []);
+  const changeSearch = useCallback((next: string) => {
+    setSearch(next);
+    setLimit(PAGE_SIZE);
+  }, []);
 
   const selectedId = new URLSearchParams(locationSearch).get('req');
   const select = useCallback(
@@ -64,43 +87,28 @@ export function RequisitionsPage() {
     [navigate]
   );
 
-  const counts = useMemo(() => {
-    const c: Record<RequisitionFilter, number> = {
-      all: requisitions.length,
-      closed: 0,
-      pending_admin: 0,
-      pending_warehouse: 0,
-      approved: 0,
-      rejected: 0,
-    };
-    for (const r of requisitions) {
-      if (r.status === 'approved' || r.status === 'rejected') c.closed++;
-      else c[r.status]++;
-    }
-    return c;
-  }, [requisitions]);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return requisitions.filter((r) => {
-      const matchesFilter =
-        filter === 'all' ||
-        (filter === 'closed'
-          ? r.status === 'approved' || r.status === 'rejected'
-          : r.status === filter);
-      if (!matchesFilter) return false;
-      if (!q) return true;
-      return [r.itemName, r.taskName, r.id, r.unit].some((v) => v.toLowerCase().includes(q));
-    });
-  }, [requisitions, filter, search]);
-
-  const explicit = filtered.find((r) => r.id === selectedId) ?? null;
-  const active = explicit ?? filtered[0] ?? null;
+  // The selected row is on the loaded page, or — for a link from another screen — fetched by id.
+  const fromPage = page?.items.find((r) => r.id === selectedId);
+  const detailQuery = useRequisition(selectedId !== null && fromPage === undefined ? selectedId : null);
+  const explicit = fromPage ?? (detailQuery.isSuccess ? detailQuery.data : null) ?? null;
+  const active = explicit ?? page?.items[0] ?? null;
   const mobileOpen = explicit !== null;
 
-  const activeItem = inventory.find((i) => i.id === active?.itemId);
-  const activeTask = project?.tasks.find((t) => t.id === active?.taskId);
+  const activeProject = active ? projects.find((p) => p.id === active.projectId) : undefined;
+  const activeTask = activeProject?.tasks.find((t) => t.id === active?.taskId);
 
+  const shown = page?.items.length ?? 0;
+  const total = page?.total ?? 0;
+  // While another page loads, the previous rows stay on screen. Tell "load more" apart from a
+  // changed tab, search or project by whether the rows on screen were asked for with this page size.
+  const growing = pageQuery.isPlaceholderData && page !== undefined && page.limit !== limit;
+  const refreshing = pageQuery.isPlaceholderData && !growing;
+  const hasMore = shown < total && limit < MAX_ROWS;
+  const capped = shown < total && limit >= MAX_ROWS;
+
+  const approveRequisition = useApproveRequisition();
+  const rejectRequisition = useRejectRequisition();
+  const issueRequisition = useIssueRequisition();
   const busy =
     approveRequisition.isPending || rejectRequisition.isPending || issueRequisition.isPending;
 
@@ -135,19 +143,15 @@ export function RequisitionsPage() {
     setActionError(null);
   };
 
+  const noProjects = !projectsLoading && !projectsError && projects.length === 0;
+
   return (
     <>
       <PageHeader
         title="ใบเบิกวัสดุ"
-        context={
-          <>
-            <span>{project?.name ?? 'โครงการ'}</span>
-            <span className="opacity-50">·</span>
-            <span>{daysText(project?.remainingDays)}</span>
-          </>
-        }
+        context={<ProjectContext />}
         actions={
-          canCreateRequisition(role) ? (
+          canCreateRequisition(role) && project ? (
             <button type="button" className={btn('primary')} onClick={() => setCreateOpen(true)}>
               ส่งใบเบิก
             </button>
@@ -155,39 +159,63 @@ export function RequisitionsPage() {
         }
       />
 
-      <div className="grid grid-cols-[380px_minmax(0,1fr)] items-start gap-6 max-split:grid-cols-1">
-        <RequisitionQueue
-          filtered={filtered}
-          counts={counts}
-          filter={filter}
-          search={search}
-          activeId={active?.id ?? null}
-          loading={loading}
-          hiddenOnMobile={mobileOpen}
-          canSeePrice={seePrice}
-          onFilterChange={setFilter}
-          onSearchChange={setSearch}
-          onSelect={select}
+      {projectsError ? (
+        <ErrorState
+          className="mt-6"
+          message={errorMessage(projectsError, 'โหลดโครงการไม่สำเร็จ')}
+          onRetry={() => void refetchProjects()}
         />
+      ) : noProjects ? (
+        <section className={`${PANEL} mt-6`} aria-label="ใบเบิกวัสดุ">
+          <div className={PANEL_BODY}>
+            <EmptyState title="ยังไม่มีโครงการ" text="รอออฟฟิศสร้างโครงการแรก" />
+          </div>
+        </section>
+      ) : pageQuery.error ? (
+        <ErrorState
+          className="mt-6"
+          message={errorMessage(pageQuery.error, 'โหลดใบเบิกไม่สำเร็จ')}
+          onRetry={() => void pageQuery.refetch()}
+        />
+      ) : (
+        <div className="grid grid-cols-[380px_minmax(0,1fr)] items-start gap-6 max-split:grid-cols-1">
+          <RequisitionQueue
+            items={page?.items ?? []}
+            total={total}
+            counts={page?.counts}
+            filter={filter}
+            search={search}
+            activeId={active?.id ?? null}
+            loading={pageQuery.isLoading}
+            refreshing={refreshing}
+            loadingMore={growing}
+            hasMore={hasMore}
+            capped={capped}
+            hiddenOnMobile={mobileOpen}
+            canSeePrice={seePrice}
+            onFilterChange={changeFilter}
+            onSearchChange={changeSearch}
+            onSelect={(id) => select(id)}
+            onLoadMore={() => setLimit((size) => Math.min(size + PAGE_SIZE, MAX_ROWS))}
+          />
 
-        <RequisitionDetail
-          active={active}
-          project={project}
-          activeItem={activeItem}
-          activeTask={activeTask}
-          role={role}
-          canSeePrice={seePrice}
-          loading={loading}
-          mobileOpen={mobileOpen}
-          onBack={() => select(null)}
-          onAction={(kind, req) => openConfirm({ kind, req })}
-        />
-      </div>
+          <RequisitionDetail
+            active={active}
+            project={activeProject}
+            activeTask={activeTask}
+            role={role}
+            canSeePrice={seePrice}
+            loading={pageQuery.isLoading || detailQuery.isLoading}
+            mobileOpen={mobileOpen}
+            onBack={() => select(null)}
+            onAction={(kind, req) => openConfirm({ kind, req })}
+          />
+        </div>
+      )}
 
       <RequisitionConfirmDialog
         confirm={confirm}
-        project={project}
-        inventory={inventory}
+        project={activeProject}
         canSeePrice={seePrice}
         busy={busy}
         error={actionError}

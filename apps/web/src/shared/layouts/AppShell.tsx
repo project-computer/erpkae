@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { ThemeControl } from '@/shared/components/ui/ThemeControl';
-import { btn } from '@/shared/components/ui/styles';
 import { AppLink } from '@/shared/lib/navigation';
 import type { NavItem } from '@/shared/types/navigation';
 import type { ThemeMode } from '@/shared/types/theme';
@@ -9,6 +9,9 @@ import type { ThemeMode } from '@/shared/types/theme';
 const THEME_LABEL: Record<ThemeMode, string> = { system: 'ระบบ', light: 'สว่าง', dark: 'มืด' };
 const THEME_ICON: Record<ThemeMode, IconName> = { system: 'system', light: 'light', dark: 'dark' };
 const NEXT_THEME: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark', dark: 'system' };
+
+/** What `/health` says about the deployment; `demo` is null until the API has answered. */
+export type ApiStatus = { online: boolean; demo: boolean | null };
 
 type Props = {
   page: string;
@@ -20,6 +23,7 @@ type Props = {
   onThemeMode: (mode: ThemeMode) => void;
   error: string | null;
   onRetry: () => void;
+  api: ApiStatus;
   children: ReactNode;
 };
 
@@ -34,8 +38,12 @@ export function AppShell({
   onThemeMode,
   error,
   onRetry,
+  api,
   children,
 }: Props) {
+  // A failed request outrules the health check; otherwise the API is up when /health answers.
+  const apiDown = error !== null || !api.online;
+
   return (
     <div className="grid min-h-dvh grid-cols-[var(--sidebar-w)_minmax(0,1fr)] max-lg:grid-cols-1">
       <a
@@ -108,15 +116,21 @@ export function AppShell({
           <div className="flex items-center gap-2 px-0.5 text-caption text-sub">
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-pill ${error ? 'bg-danger' : 'bg-sage'}`}
+                className={`h-1.5 w-1.5 shrink-0 rounded-pill ${apiDown ? 'bg-danger' : 'bg-sage'}`}
                 aria-hidden="true"
               />
-              {error ? 'API ขัดข้อง' : 'API ออนไลน์'}
+              {error ? 'API ขัดข้อง' : api.online ? 'API ออนไลน์' : 'API ไม่ตอบสนอง'}
             </span>
-            <span aria-hidden="true" className="opacity-50">
-              ·
-            </span>
-            <span className="whitespace-nowrap">ข้อมูลตัวอย่าง</span>
+            {api.demo !== null && (
+              <>
+                <span aria-hidden="true" className="opacity-50">
+                  ·
+                </span>
+                <span className="whitespace-nowrap">
+                  {api.demo ? 'ข้อมูลตัวอย่าง' : 'ข้อมูลจริง'}
+                </span>
+              </>
+            )}
           </div>
         </div>
       </aside>
@@ -162,23 +176,7 @@ export function AppShell({
           id="main"
           tabIndex={-1}
         >
-          {error && (
-            <div
-              className="mb-6 flex items-center gap-2.5 rounded-control border border-[color-mix(in_srgb,var(--destructive)_25%,transparent)] bg-danger-soft px-3 py-2 text-small text-danger"
-              role="alert"
-            >
-              <span
-                className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-pill border border-current font-mono text-[11px] font-semibold"
-                aria-hidden="true"
-              >
-                !
-              </span>
-              <span className="min-w-0 flex-1">{error}</span>
-              <button type="button" className={btn('alert', 'sm')} onClick={onRetry}>
-                ลองอีกครั้ง
-              </button>
-            </div>
-          )}
+          {error && <ErrorState className="mb-6" message={error} onRetry={onRetry} />}
           {children}
         </main>
       </div>

@@ -12,9 +12,11 @@ export const TD = 'border-b border-line px-4 py-3 align-middle';
 export const TABLE_BODY = '[&>tr:last-child>td]:border-b-0';
 export const NUM = 'text-right whitespace-nowrap tabular-nums';
 export const ACTIONS_COL = 'w-24 text-right';
+/** For rows with two worded actions side by side (for example reset password + deactivate). */
+export const ACTIONS_COL_WIDE = 'w-52 text-right';
 export const ROW_ACTIONS = 'flex justify-end gap-1.5';
 export const MINI =
-  'ui-press ui-focus h-[26px] min-w-[34px] cursor-pointer rounded-md border border-line-strong bg-surface px-2 font-mono text-caption font-medium text-ink max-mobile:h-8';
+  'ui-press ui-focus h-[26px] min-w-[34px] cursor-pointer rounded-md border border-line-strong bg-surface px-2 font-mono text-caption font-medium whitespace-nowrap text-ink max-mobile:h-8';
 
 export const DATA_CARD = 'border-b border-line px-6 py-4 last:border-b-0';
 export const DATA_CARD_TOP = 'flex items-center justify-between gap-2';

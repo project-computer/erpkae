@@ -6,6 +6,7 @@ export type IconName =
   | 'requisitions'
   | 'inventory'
   | 'budget'
+  | 'users'
   | 'search'
   | 'chevron'
   | 'back'
@@ -43,6 +44,14 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M3 13.25V9M8 13.25V4.5M13 13.25V7" />
       <path d="M1.75 13.25h12.5" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="6" cy="5.5" r="2.5" />
+      <path d="M1.75 13.5a4.25 4.25 0 0 1 8.5 0" />
+      <path d="M10.25 3.25a2.5 2.5 0 0 1 0 4.75" />
+      <path d="M11.25 9.4a4.25 4.25 0 0 1 3 4.1" />
     </>
   ),
   search: (
