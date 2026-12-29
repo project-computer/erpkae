@@ -76,7 +76,7 @@ export function UsersPage() {
 
       {usersQuery.error ? (
         <ErrorState
-          className="mt-6"
+          className="mt-5"
           message={errorMessage(usersQuery.error, 'โหลดรายชื่อผู้ใช้ไม่สำเร็จ')}
           onRetry={() => void usersQuery.refetch()}
         />

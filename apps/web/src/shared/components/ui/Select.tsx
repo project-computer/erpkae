@@ -248,7 +248,7 @@ export function Select({
       >
         <span
           className={`min-w-0 overflow-hidden text-ellipsis whitespace-nowrap ${
-            selected || variant === 'quiet' ? '' : 'text-sub'
+            selected || variant === 'quiet' ? '' : 'text-faint'
           }`}
         >
           {selected?.label ?? placeholder ?? ''}
@@ -282,7 +282,7 @@ export function Select({
                 role="option"
                 aria-selected={isSelected}
                 data-index={index}
-                className={`${SELECT_OPTION} ${index === activeIndex ? 'bg-muted' : ''} ${
+                className={`${SELECT_OPTION} ${index === activeIndex ? 'bg-accent text-on-accent' : ''} ${
                   isSelected ? 'font-semibold' : ''
                 }`}
                 onMouseEnter={() => setActiveIndex(index)}
@@ -290,7 +290,7 @@ export function Select({
                 onClick={() => choose(index)}
               >
                 <span className="min-w-0">{option.label}</span>
-                {isSelected && <Icon name="check" size={14} className="text-sage-strong" />}
+                {isSelected && <Icon name="check" size={14} className="text-action" />}
               </div>
             );
           })

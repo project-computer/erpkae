@@ -15,7 +15,7 @@ export default function App() {
         aria-busy="true"
         aria-label="กำลังตรวจสอบเซสชัน"
       >
-        <div className="w-full max-w-[380px] rounded-hero border border-line bg-surface p-7">
+        <div className="w-full max-w-[380px] rounded-container border border-line bg-surface p-7">
           <span className={`${SK_LINE} ${SK_WIDTH.w60}`} />
           <span className={`${SK_LINE} ${SK_WIDTH.w90}`} />
           <span className={SK_BLOCK} />

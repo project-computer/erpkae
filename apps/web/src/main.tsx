@@ -1,4 +1,3 @@
-import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '@/app/App';
 import { AppProviders } from '@/app/providers/AppProviders';
@@ -12,9 +11,7 @@ declare const BetterUI: BetterUIStatic;
 BetterUI.init();
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <AppProviders>
-      <App />
-    </AppProviders>
-  </StrictMode>
+  <AppProviders>
+    <App />
+  </AppProviders>
 );

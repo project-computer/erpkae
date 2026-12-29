@@ -103,7 +103,7 @@ export function UsersTable({
   );
 
   return (
-    <section className={`${PANEL} mt-6`} aria-label="บัญชีผู้ใช้">
+    <section className={`${PANEL} mt-5`} aria-label="บัญชีผู้ใช้">
       <div className={PANEL_HEAD}>
         <h2 className={PANEL_TITLE}>บัญชีผู้ใช้</h2>
         <span className={PANEL_COUNT}>{num(users.length)}</span>

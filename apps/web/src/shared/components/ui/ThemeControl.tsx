@@ -18,7 +18,11 @@ export function ThemeControl({
 }) {
   return (
     <div
-      className={className ? `flex gap-0.5 px-0.5 ${className}` : 'flex gap-0.5 px-0.5'}
+      className={
+        className
+          ? `inline-flex items-center gap-0.5 rounded-control bg-muted p-0.5 ${className}`
+          : 'inline-flex items-center gap-0.5 rounded-control bg-muted p-0.5'
+      }
       role="group"
       aria-label="ธีม"
     >
@@ -30,7 +34,7 @@ export function ThemeControl({
           aria-label={t.label}
           aria-pressed={mode === t.id}
           onClick={() => onChange(t.id)}
-          className="ui-press ui-focus inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent p-0 text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-muted hover:text-ink aria-pressed:bg-muted aria-pressed:text-ink"
+          className="ui-press ui-focus inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgb(0_0_0/0.08)]"
         >
           <Icon name={t.icon} />
         </button>

@@ -63,7 +63,7 @@ export function RequisitionDetail({
 
   return (
     <section
-      className={`${PANEL} p-6 max-mobile:p-5 ${mobileOpen ? '' : 'max-lg:hidden'}`}
+      className={`${PANEL} p-5 ${mobileOpen ? '' : 'max-lg:hidden'}`}
       aria-label="รายละเอียดใบเบิก"
     >
       <button
@@ -83,7 +83,7 @@ export function RequisitionDetail({
         </div>
       ) : active ? (
         <div className="animate-detail" key={active.id}>
-          <header className="mb-5 flex items-start justify-between gap-3">
+          <header className="mb-4 flex items-start justify-between gap-3">
             <div>
               <div className="font-mono text-caption text-sub" title={active.id}>
                 #{active.id.replace(/^r_/, '').slice(0, 8).toUpperCase()}
@@ -95,7 +95,7 @@ export function RequisitionDetail({
 
           <WorkflowSteps status={active.status} />
 
-          <dl className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-4">
+          <dl className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-3.5 rounded-container border border-line bg-canvas px-4 py-3.5">
             <div className="min-w-0">
               <dt className="text-caption text-sub">โครงการ</dt>
               <dd className="mt-0.5 text-small [overflow-wrap:anywhere]">
@@ -134,7 +134,7 @@ export function RequisitionDetail({
             <ActedAt label="จ่ายเมื่อ" at={active.issuedAt} by={active.issuedByName} />
           </dl>
 
-          <div className="mb-6 flex flex-wrap items-center gap-2 empty:hidden">
+          <div className="mb-5 flex flex-wrap items-center gap-2 empty:hidden">
             {canApprove && (
               <>
                 <button
@@ -164,7 +164,7 @@ export function RequisitionDetail({
             )}
           </div>
 
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-8 gap-y-6 border-t border-line pt-6 max-mobile:gap-y-5">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-8 gap-y-5 border-t border-line pt-5 max-mobile:gap-y-4">
             <section className="min-w-0" aria-label="สต็อกของวัสดุนี้">
               <h3 className="text-label font-medium text-sub">สต็อกในคลัง</h3>
               <p className="mt-2 flex items-baseline gap-1.5">

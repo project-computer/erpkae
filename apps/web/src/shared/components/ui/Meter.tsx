@@ -15,7 +15,7 @@ export function Meter({ percent, over = false, small = false, label }: Props) {
     >
       <span
         className={`block h-full rounded-pill transition-[width] duration-[400ms] ease-standard ${
-          over ? 'bg-danger text-danger' : 'bg-sage'
+          over ? 'bg-danger' : 'bg-signal'
         }`}
         style={{ width: `${width}%` }}
       />

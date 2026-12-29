@@ -133,10 +133,12 @@ export function InventoryTable({
   );
 
   return (
-    <section className={`${PANEL} mt-6`} aria-label="รายการวัสดุ" data-sample={sample}>
+    <section className={`${PANEL} mt-5`} aria-label="รายการวัสดุ" data-sample={sample}>
       <div className={PANEL_HEAD}>
-        <h2 className={PANEL_TITLE}>รายการวัสดุ</h2>
-        <span className={PANEL_COUNT}>{num(total)}</span>
+        <div className="flex items-baseline gap-2">
+          <h2 className={PANEL_TITLE}>รายการวัสดุ</h2>
+          <span className={PANEL_COUNT}>{num(total)}</span>
+        </div>
         <SearchInput value={search} onChange={onSearchChange} label="ค้นหาวัสดุ" />
       </div>
 
@@ -225,7 +227,7 @@ export function InventoryTable({
                 </div>
                 <div className={DATA_CARD_ROW}>
                   <span>คงเหลือ</span>
-                  <span className={`${MONO} text-ink}`}>
+                  <span className={`${MONO} text-ink`}>
                     {num(item.stock)} {item.unit}
                   </span>
                 </div>
@@ -248,7 +250,7 @@ export function InventoryTable({
             ))}
           </div>
           {onShowMore && (
-            <div className="flex min-h-11 items-center justify-between gap-3 border-t border-line px-6 py-1.5">
+            <div className="flex min-h-11 items-center justify-between gap-3 border-t border-line px-5 py-1.5">
               <span className={PANEL_COUNT}>
                 {num(inventory.length)} / {num(total)}
               </span>

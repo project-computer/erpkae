@@ -73,12 +73,12 @@ export function DashboardPage() {
 
       {projectsError || error ? (
         <ErrorState
-          className="mt-6"
+          className="mt-5"
           message={errorMessage(projectsError ?? error, 'โหลดข้อมูลไม่สำเร็จ')}
           onRetry={() => void (projectsError ? refetchProjects() : refetch())}
         />
       ) : noProjects ? (
-        <section className={`${PANEL} mt-6`} aria-label="ภาพรวมโครงการ">
+        <section className={`${PANEL} mt-5`} aria-label="ภาพรวมโครงการ">
           <div className={PANEL_BODY}>
             <EmptyState title="ยังไม่มีโครงการ" text="รอออฟฟิศสร้างโครงการแรก" />
           </div>
@@ -103,7 +103,7 @@ export function DashboardPage() {
             facts={facts}
           />
 
-          <div className="mt-6 grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1">
+          <div className="mt-5 grid grid-cols-2 items-start gap-5 max-lg:grid-cols-1">
             <section className={PANEL} aria-label="รายการรอดำเนินการ">
               <div className={PANEL_HEAD}>
                 <h2 className={PANEL_TITLE}>รอดำเนินการ</h2>
@@ -123,11 +123,11 @@ export function DashboardPage() {
                     <button
                       key={r.id}
                       type="button"
-                      className="ui-dim ui-focus group flex w-full cursor-pointer items-center gap-3 border-0 border-b border-line bg-transparent py-3.5 text-left font-sans text-ink transition-colors duration-[var(--motion-hover)] ease-color last:border-b-0 hover:bg-raised"
+                      className="ui-dim ui-focus group flex w-full cursor-pointer items-center gap-3 border-0 border-b border-row-line bg-transparent py-3 text-left font-sans text-ink transition-colors duration-[var(--motion-hover)] ease-color last:border-b-0 hover:bg-raised"
                       onClick={() => openReq(r.id)}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block overflow-hidden text-ellipsis whitespace-nowrap text-small font-semibold transition-[color] duration-[var(--motion-hover)] ease-color group-hover:text-sage-strong">
+                        <span className="block overflow-hidden text-ellipsis whitespace-nowrap text-small font-semibold transition-[color] duration-[var(--motion-hover)] ease-color group-hover:text-action">
                           {r.itemName}
                         </span>
                         <span className="mt-px block text-caption text-sub">
@@ -159,7 +159,7 @@ export function DashboardPage() {
                   lowStock.slice(0, 6).map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 border-b border-line py-3.5 last:border-b-0"
+                      className="flex items-center justify-between gap-3 border-b border-row-line py-3 last:border-b-0"
                     >
                       <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-small font-semibold">
                         {item.name}
@@ -174,7 +174,7 @@ export function DashboardPage() {
             </section>
           </div>
 
-          <section className={`${PANEL} mt-6`} aria-label="ใบเบิกล่าสุด">
+          <section className={`${PANEL} mt-5`} aria-label="ใบเบิกล่าสุด">
             <div className={PANEL_HEAD}>
               <h2 className={PANEL_TITLE}>ใบเบิกล่าสุด</h2>
               <span className={PANEL_COUNT}>{num(recentCount)}</span>
