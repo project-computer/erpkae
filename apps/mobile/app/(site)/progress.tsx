@@ -71,16 +71,16 @@ const makeStyles = (C: AppTheme) =>
     taskRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: 12,
+      paddingVertical: 10,
       borderBottomWidth: 1,
       borderBottomColor: C.border,
     },
     plusBtn: {
-      backgroundColor: C.sageSoft,
+      backgroundColor: C.primarySoft,
       paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: C.radius.control,
       marginLeft: 10,
     },
-    plusTxt: { fontSize: C.type.label.size, fontWeight: '700', color: C.accentStrong },
+    plusTxt: { fontSize: C.type.label.size, fontWeight: '600', color: C.onPrimarySoft },
   });
