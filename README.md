@@ -158,6 +158,15 @@ pnpm mobile        # หรือ pnpm mobile:android / pnpm mobile:ios
 
 เปิดเว็บที่ http://localhost:5173 และสแกน QR ของ Expo ด้วยแอป Expo Go บนมือถือ
 
+build Android release ต้องมี Android SDK (platform, NDK และ CMake `3.31.6` — ติดตั้งด้วย `sdkmanager "cmake;3.31.6"` หรือให้ Gradle ติดตั้งอัตโนมัติเมื่อรับ license แล้ว) และ JDK 17+ จาก Android Studio ปลั๊กอิน `apps/mobile/plugins/withCmakeVersion.js` จะ pin CMake `3.31.6` ให้ทุกโมดูลอัตโนมัติตอน `expo prebuild` จึงไม่ต้องแก้ไฟล์ภายใน Android SDK เลย:
+
+```bash
+cd apps/mobile
+pnpm exec expo prebuild --platform android
+cd android
+./gradlew assembleRelease
+```
+
 ตัวแปรสภาพแวดล้อมของ API:
 
 | ตัวแปร | ค่าเริ่มต้น | หน้าที่ |
