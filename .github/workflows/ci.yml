@@ -42,7 +42,7 @@ jobs:
       - run: pnpm --filter @erpkae/api test
 
   web:
-    name: Web + mobile · design, lint, typecheck + build
+    name: Web · design check, typecheck + build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
