@@ -7,7 +7,7 @@ import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PANEL, PANEL_BODY, btn } from '@/shared/components/ui/styles';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { useNavigation } from '@/shared/lib/navigation';
 import { CreateRequisitionDialog } from '../components/CreateRequisitionDialog';
@@ -36,7 +36,7 @@ export function RequisitionsPage() {
   const { user } = useAuth();
   const { location, navigate } = useNavigation();
   const locationSearch = location.search;
-  const { notify } = useToast();
+  const notify = useNotify();
   const role = user?.role ?? 'engineer';
   const seePrice = canSeePrice(role);
 

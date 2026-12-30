@@ -4,26 +4,22 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
 import { ThemeSegmentedControl } from '../components/ThemeControl';
+import { formatTHB, summarizeBudget } from '../lib';
 import { ACCOUNTS, type RoleMeta } from '../roles';
 import { useErpStore } from '../store/useErpStore';
 import { FONT_REGULAR, FONT_BOLD, useAppTheme, type AppTheme } from '../theme';
 
 export default function AccountSelectScreen() {
   const router = useRouter();
-  const setRole = useErpStore((s) => s.setRole);
   const tasks = useErpStore((s) => s.tasks);
   const inventory = useErpStore((s) => s.inventory);
   const daysLeft = useErpStore((s) => s.daysLeft);
   const C = useAppTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
 
-  const budget = tasks.reduce((sum, t) => sum + t.budget, 0);
-  const spent = tasks.reduce((sum, t) => sum + t.actualCost, 0);
-  const progress =
-    tasks.length > 0 ? Math.round(tasks.reduce((sum, t) => sum + t.progress, 0) / tasks.length) : 0;
+  const { remaining, workPct } = useMemo(() => summarizeBudget(tasks), [tasks]);
 
   const enterWorkspace = (acc: RoleMeta) => {
-    setRole(acc.role);
     router.replace(acc.route);
   };
 
@@ -72,18 +68,16 @@ export default function AccountSelectScreen() {
 
             <View style={styles.progressHeader}>
               <Text style={styles.statLabel}>ความคืบหน้ารวม</Text>
-              <Text style={styles.progressPct}>{progress}%</Text>
+              <Text style={styles.progressPct}>{workPct}%</Text>
             </View>
             <View style={styles.track}>
-              <View style={[styles.fill, { width: `${progress}%` }]} />
+              <View style={[styles.fill, { width: `${workPct}%` }]} />
             </View>
 
             <View style={styles.projectStats}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.statLabel}>งบประมาณคงเหลือ</Text>
-                <Text style={styles.statValue}>
-                  {budget - spent < 0 ? '-' : ''}฿{Math.abs(budget - spent).toLocaleString()}
-                </Text>
+                <Text style={styles.statValue}>{formatTHB(remaining)}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={{ flex: 1, minWidth: 0 }}>

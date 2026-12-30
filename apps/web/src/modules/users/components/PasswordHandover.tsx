@@ -1,13 +1,13 @@
 import { FORM_GRID } from '@/shared/components/form/styles';
 import { MONO, btn } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 
 /**
  * A freshly generated password, shown once with a copy action. The admin hands it to the
  * colleague, who changes it after signing in.
  */
 export function PasswordHandover({ password }: { password: string }) {
-  const { notify } = useToast();
+  const notify = useNotify();
 
   const copy = async () => {
     try {

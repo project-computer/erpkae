@@ -1,40 +1,53 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 import { StatusBadge } from '../../components/StatusBadge';
+import { formatTHB, remainingBudget, wouldExceedBudget } from '../../lib';
 import { useErpStore } from '../../store/useErpStore';
-import { useShared } from '../../styles';
+import { getShared } from '../../styles';
 import { FONT_REGULAR, FONT_BOLD, useAppTheme, type AppTheme } from '../../theme';
 
 export default function SiteRequestScreen() {
   const C = useAppTheme();
-  const shared = useShared();
+  const shared = getShared(C);
   const styles = useMemo(() => makeStyles(C), [C]);
   const tasks = useErpStore((s) => s.tasks);
   const inventory = useErpStore((s) => s.inventory);
   const reqs = useErpStore((s) => s.reqs);
   const submitReq = useErpStore((s) => s.submitReq);
 
-  const priced = inventory.filter((i) => i.price > 0);
+  const priced = useMemo(() => inventory.filter((i) => i.price > 0), [inventory]);
   const [taskId, setTaskId] = useState(tasks[0]?.id ?? '');
   const [itemId, setItemId] = useState(priced[0]?.id ?? '');
   const [qty, setQty] = useState(10);
 
-  useEffect(() => {
-    if (!tasks.some((t) => t.id === taskId) && tasks[0]) setTaskId(tasks[0].id);
-    if (!priced.some((i) => i.id === itemId) && priced[0]) setItemId(priced[0].id);
-  }, [tasks, inventory, taskId, itemId]);
+  // Derive the active selection during render instead of repairing state in an
+  // effect, so a removed/renamed record can never leave a stale id behind.
+  const selectedTask = tasks.find((t) => t.id === taskId) ?? tasks[0];
+  const selectedItem = priced.find((i) => i.id === itemId) ?? priced[0];
+  const activeTaskId = selectedTask?.id ?? '';
+  const activeItemId = selectedItem?.id ?? '';
 
-  const selectedItem = inventory.find((i) => i.id === itemId);
-  const selectedTask = tasks.find((t) => t.id === taskId);
   const totalCost = (selectedItem?.price ?? 0) * qty;
-  const remaining = selectedTask ? selectedTask.budget - selectedTask.actualCost : 0;
-  const overBudget = totalCost > remaining;
+  const remaining = selectedTask ? remainingBudget(selectedTask, reqs) : 0;
+  const overBudget = selectedTask ? wouldExceedBudget(selectedTask, reqs, totalCost) : false;
   const insufficient = selectedItem ? qty > selectedItem.stock : false;
 
   const handleSend = () => {
-    const res = submitReq(taskId, itemId, qty);
-    if (res === 'invalid') return Alert.alert('จำนวนไม่ถูกต้อง');
+    const res = submitReq(activeTaskId, activeItemId, qty);
+    if (res === 'invalid') {
+      Alert.alert('จำนวนไม่ถูกต้อง');
+      return;
+    }
+    if (res === 'insufficient') {
+      Alert.alert(
+        'สต็อกไม่พอ',
+        selectedItem
+          ? `เหลือในสต็อกเพียง ${selectedItem.stock} ${selectedItem.unit}`
+          : undefined
+      );
+      return;
+    }
     setQty(1);
     Alert.alert(res === 'over_budget' ? 'ส่งขออนุมัติแล้ว' : 'ส่งให้คลังสินค้าแล้ว');
   };
@@ -45,15 +58,15 @@ export default function SiteRequestScreen() {
       contentContainerStyle={shared.content}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.summary}>
+      <View style={shared.hero}>
         <View style={styles.summaryTop}>
-          <View style={styles.summaryIcon}>
+          <View style={shared.iconTile}>
             <Icon name="cart" size={21} color={C.onPrimarySoft} strokeWidth={1.8} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.summaryKicker}>ค่าใช้จ่ายประมาณการ</Text>
-            <Text style={styles.summaryValue}>฿{totalCost.toLocaleString()}</Text>
-            <Text style={styles.summaryMeta} numberOfLines={1}>
+            <Text style={shared.heroKicker}>ค่าใช้จ่ายประมาณการ</Text>
+            <Text style={styles.summaryValue}>{formatTHB(totalCost)}</Text>
+            <Text style={shared.heroMeta} numberOfLines={1}>
               {qty} {selectedItem?.unit ?? ''} · {selectedItem?.name ?? 'ยังไม่เลือกวัสดุ'}
             </Text>
           </View>
@@ -77,7 +90,7 @@ export default function SiteRequestScreen() {
         <View style={styles.budgetRow}>
           <Text style={styles.budgetLabel}>{selectedTask?.name ?? 'งาน'} · งบคงเหลือ</Text>
           <Text style={[styles.budgetAmount, { color: remaining < 0 ? C.danger : C.ink }]}>
-            {remaining < 0 ? '-' : ''}฿{Math.abs(remaining).toLocaleString()}
+            {formatTHB(remaining)}
           </Text>
         </View>
       </View>
@@ -95,11 +108,13 @@ export default function SiteRequestScreen() {
               key={t.id}
               activeOpacity={0.8}
               onPress={() => setTaskId(t.id)}
-              style={[shared.chip, taskId === t.id && shared.chipOn]}
+              style={[shared.chip, selectedTask?.id === t.id && shared.chipOn]}
               accessibilityRole="button"
-              accessibilityState={{ selected: taskId === t.id }}
+              accessibilityState={{ selected: selectedTask?.id === t.id }}
             >
-              <Text style={[shared.chipTxt, taskId === t.id && shared.chipTxtOn]}>{t.name}</Text>
+              <Text style={[shared.chipTxt, selectedTask?.id === t.id && shared.chipTxtOn]}>
+                {t.name}
+              </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -116,11 +131,11 @@ export default function SiteRequestScreen() {
               key={i.id}
               activeOpacity={0.8}
               onPress={() => setItemId(i.id)}
-              style={[shared.chip, itemId === i.id && shared.chipOn]}
+              style={[shared.chip, selectedItem?.id === i.id && shared.chipOn]}
               accessibilityRole="button"
-              accessibilityState={{ selected: itemId === i.id }}
+              accessibilityState={{ selected: selectedItem?.id === i.id }}
             >
-              <Text style={[shared.chipTxt, itemId === i.id && shared.chipTxtOn]}>
+              <Text style={[shared.chipTxt, selectedItem?.id === i.id && shared.chipTxtOn]}>
                 {i.name} · {i.stock}
               </Text>
             </TouchableOpacity>
@@ -182,7 +197,7 @@ export default function SiteRequestScreen() {
             <Text style={[styles.stockHintTxt, insufficient && { color: C.danger }]}>
               {insufficient
                 ? `เหลือในสต็อกเพียง ${selectedItem.stock} ${selectedItem.unit}`
-                : `มีในสต็อก ${selectedItem.stock} ${selectedItem.unit} · หน่วยละ ฿${selectedItem.price.toLocaleString()}`}
+                : `มีในสต็อก ${selectedItem.stock} ${selectedItem.unit} · หน่วยละ ${formatTHB(selectedItem.price)}`}
             </Text>
           </View>
         )}
@@ -219,7 +234,7 @@ export default function SiteRequestScreen() {
                   {r.itemName} · {r.qty} {r.unit}
                 </Text>
                 <Text style={shared.subTxt}>
-                  {r.taskName} · ฿{r.totalCost.toLocaleString()}
+                  {r.taskName} · {formatTHB(r.totalCost)}
                 </Text>
               </View>
               <StatusBadge status={r.status} />
@@ -233,30 +248,7 @@ export default function SiteRequestScreen() {
 
 const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
-    summary: {
-      backgroundColor: C.card,
-      borderRadius: 16,
-      padding: 16,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: C.border,
-    },
     summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    summaryIcon: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.primarySoft,
-    },
-    summaryKicker: {
-      fontSize: 11,
-      fontFamily: FONT_BOLD,
-      letterSpacing: 0.7,
-      textTransform: 'uppercase',
-      color: C.sub,
-    },
     summaryValue: {
       fontSize: 24,
       fontFamily: FONT_BOLD,
@@ -265,8 +257,6 @@ const makeStyles = (C: AppTheme) =>
       marginTop: 1,
       fontVariant: ['tabular-nums'],
     },
-    summaryMeta: { fontFamily: FONT_REGULAR,
-      fontSize: 12, color: C.sub, marginTop: 1 },
     budgetPill: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -285,10 +275,14 @@ const makeStyles = (C: AppTheme) =>
       borderTopWidth: 1,
       borderTopColor: C.border,
     },
-    budgetLabel: { fontFamily: FONT_REGULAR,
-      fontSize: 12, color: C.sub },
+    budgetLabel: { fontFamily: FONT_REGULAR, fontSize: 12, color: C.sub },
     budgetAmount: { fontSize: 13, fontFamily: FONT_BOLD, fontVariant: ['tabular-nums'] },
-    stockHint: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -4, marginBottom: 12 },
-    stockHintTxt: { fontFamily: FONT_REGULAR,
-      fontSize: 12, color: C.sub },
+    stockHint: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: -4,
+      marginBottom: 12,
+    },
+    stockHintTxt: { fontFamily: FONT_REGULAR, fontSize: 12, color: C.sub },
   });

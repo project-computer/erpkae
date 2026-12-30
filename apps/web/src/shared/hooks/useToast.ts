@@ -38,3 +38,8 @@ export function useToast() {
   const dismiss = useToastStore((state) => state.dismiss);
   return { toasts, notify, dismiss };
 }
+
+/** Notify-only hook: callers do not re-render when the toast list changes. */
+export function useNotify() {
+  return useToastStore((state) => state.notify);
+}

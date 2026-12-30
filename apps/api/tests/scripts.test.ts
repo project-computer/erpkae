@@ -232,7 +232,12 @@ describe('db:verify', () => {
     expect(report.ok).toBe(true);
     expect(report.integrity).toBe('ok');
     expect(report.foreignKeyErrors).toBe(0);
-    expect(report.migrations).toEqual(['001_baseline', '002_list_indexes_actors', '003_money_satang']);
+    expect(report.migrations).toEqual([
+      '001_baseline',
+      '002_list_indexes_actors',
+      '003_money_satang',
+      '004_requisition_query_indexes',
+    ]);
     expect(report.counts.users).toBeGreaterThanOrEqual(1);
     expect(report.counts.projects).toBeGreaterThanOrEqual(0);
   });

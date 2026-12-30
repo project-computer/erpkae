@@ -10,7 +10,7 @@ import {
   btn,
 } from '@/shared/components/ui/styles';
 import { PREVIEW_WARN } from '@/shared/components/form/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { AddUserDialog } from '../components/AddUserDialog';
 import { ResetPasswordDialog } from '../components/ResetPasswordDialog';
@@ -27,7 +27,7 @@ export function UsersPage() {
   const { user: me } = useAuth();
   const usersQuery = useUsers();
   const setUserActive = useSetUserActive();
-  const { notify } = useToast();
+  const notify = useNotify();
   const [addOpen, setAddOpen] = useState(false);
   const [resetting, setResetting] = useState<UserAccount | null>(null);
   const [toggling, setToggling] = useState<ToggleState | null>(null);

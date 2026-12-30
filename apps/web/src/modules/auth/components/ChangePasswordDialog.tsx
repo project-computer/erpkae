@@ -6,7 +6,7 @@ import {
   INPUT,
   PREVIEW_WARN,
 } from '@/shared/components/form/styles';
-import { Dialog } from '@/shared/components/ui/Dialog';
+import { Dialog, useDialogLock } from '@/shared/components/ui/Dialog';
 import {
   MODAL_ACTIONS,
   MODAL_CARD_FORM,
@@ -14,7 +14,7 @@ import {
   MODAL_TITLE,
   btn,
 } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { useAuth } from '../hooks/useAuth';
 
@@ -45,8 +45,9 @@ function ChangePasswordForm({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useDialogLock(busy);
   const { changePassword } = useAuth();
-  const { notify } = useToast();
+  const notify = useNotify();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

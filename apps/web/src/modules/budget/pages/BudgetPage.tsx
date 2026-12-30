@@ -4,11 +4,10 @@ import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PANEL, PANEL_BODY, btn } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
-import { percent } from '@/shared/utils/format';
 import { AddTaskDialog } from '../components/AddTaskDialog';
-import { BudgetSummary, type BudgetTotals } from '../components/BudgetSummary';
+import { BudgetSummary, summarizeProject } from '../components/BudgetSummary';
 import { BudgetTable } from '../components/BudgetTable';
 import { CreateProjectDialog } from '../components/CreateProjectDialog';
 import { ProjectContext } from '../components/ProjectContext';
@@ -19,7 +18,7 @@ export function BudgetPage() {
   const { user } = useAuth();
   const { project, projects, select, isLoading, error, refetch } = useSelectedProject();
   const updateProgress = useUpdateProgress();
-  const { notify } = useToast();
+  const notify = useNotify();
   const [taskOpen, setTaskOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
 
@@ -28,21 +27,7 @@ export function BudgetPage() {
   const canAdd = canAddTaskFor(role);
   const canCreate = canCreateProjectFor(role);
 
-  const summary = useMemo<BudgetTotals>(() => {
-    const tasks = project?.tasks ?? [];
-    const budgetSatang = tasks.reduce((s, t) => s + (t.budgetSatang ?? 0), 0);
-    const actualSatang = tasks.reduce((s, t) => s + (t.actualCostSatang ?? 0), 0);
-    return {
-      budgetSatang,
-      actualSatang,
-      remainingSatang: tasks.reduce((s, t) => s + t.remainingBudgetSatang, 0),
-      percent: percent(actualSatang, budgetSatang),
-      progress:
-        tasks.length > 0
-          ? Math.round(tasks.reduce((s, t) => s + t.progress, 0) / tasks.length)
-          : 0,
-    };
-  }, [project]);
+  const summary = useMemo(() => summarizeProject(project), [project]);
 
   const handleUpdateProgress = async (taskId: string, delta: number) => {
     try {

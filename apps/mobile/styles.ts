@@ -1,12 +1,12 @@
-import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
-import { FONT_REGULAR, FONT_BOLD, useAppTheme, type AppTheme } from './theme';
+import { FONT_REGULAR, FONT_BOLD, type AppTheme } from './theme';
 
 /**
  * Shared native styles, built from the current theme. Compact densities, soft
  * tinted tiles and hairline surfaces mirror the web console and the md mobile
- * app. Screens call `const shared = useShared()` inside render so a theme
- * change re-renders them.
+ * app. Screens call `getShared(C)` with the theme they already resolved, so
+ * each theme owns one cached stylesheet and screens keep a single theme
+ * subscription.
  */
 const makeShared = (C: AppTheme) =>
   StyleSheet.create({
@@ -29,17 +29,7 @@ const makeShared = (C: AppTheme) =>
     },
     cardTitleLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
     cardTitle: { fontSize: 15, fontFamily: FONT_BOLD, letterSpacing: -0.1, color: C.ink },
-    cardHint: { fontFamily: FONT_REGULAR,
-      fontSize: 12, lineHeight: 16, color: C.sub, marginBottom: 10 },
 
-    kicker: {
-      fontSize: 11,
-      fontFamily: FONT_BOLD,
-      letterSpacing: 0.7,
-      textTransform: 'uppercase',
-      color: C.sub,
-      marginBottom: 6,
-    },
     stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
     stepNum: {
       width: 20,
@@ -69,11 +59,21 @@ const makeShared = (C: AppTheme) =>
     },
     noBorder: { borderBottomWidth: 0, paddingBottom: 2 },
     itemTitle: { fontSize: 14, fontFamily: FONT_BOLD, color: C.ink, lineHeight: 19 },
-    subTxt: { fontFamily: FONT_REGULAR,
-      fontSize: 12, color: C.sub, marginTop: 2, lineHeight: 16 },
+    subTxt: {
+      fontFamily: FONT_REGULAR,
+      fontSize: 12,
+      color: C.sub,
+      marginTop: 2,
+      lineHeight: 16,
+    },
     emptyWrap: { alignItems: 'center', paddingVertical: 18, gap: 8 },
-    empty: { fontFamily: FONT_REGULAR,
-      fontSize: 13, color: C.sub, textAlign: 'center', lineHeight: 18 },
+    empty: {
+      fontFamily: FONT_REGULAR,
+      fontSize: 13,
+      color: C.sub,
+      textAlign: 'center',
+      lineHeight: 18,
+    },
 
     countPill: {
       minWidth: 26,
@@ -85,7 +85,12 @@ const makeShared = (C: AppTheme) =>
       borderWidth: 1,
       borderColor: C.border,
     },
-    countPillTxt: { fontSize: 11, fontFamily: FONT_BOLD, color: C.sub, fontVariant: ['tabular-nums'] },
+    countPillTxt: {
+      fontSize: 11,
+      fontFamily: FONT_BOLD,
+      color: C.sub,
+      fontVariant: ['tabular-nums'],
+    },
 
     primaryBtn: {
       height: 46,
@@ -131,7 +136,6 @@ const makeShared = (C: AppTheme) =>
       paddingHorizontal: 12,
       paddingVertical: 10,
       fontFamily: FONT_REGULAR,
-
       fontSize: 14,
       color: C.ink,
       marginBottom: 10,
@@ -183,24 +187,9 @@ const makeShared = (C: AppTheme) =>
       fontVariant: ['tabular-nums'],
     },
     qtyUnit: { fontSize: 12, fontFamily: FONT_REGULAR, color: C.sub },
-    bigNum: {
-      fontSize: 34,
-      fontFamily: FONT_BOLD,
-      letterSpacing: -0.8,
-      color: C.ink,
-      lineHeight: 40,
-      fontVariant: ['tabular-nums'],
-    },
 
     track: { height: 6, backgroundColor: C.muted, borderRadius: 3, marginTop: 8, overflow: 'hidden' },
     fill: { height: '100%', backgroundColor: C.signal, borderRadius: 3 },
-    num: {
-      fontSize: 13,
-      fontFamily: FONT_BOLD,
-      color: C.ink,
-      fontVariant: ['tabular-nums'],
-      marginLeft: 10,
-    },
 
     stockPill: {
       fontSize: 12,
@@ -224,6 +213,15 @@ const makeShared = (C: AppTheme) =>
       borderWidth: 1,
       borderColor: C.border,
     },
+    heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    iconTile: {
+      width: 42,
+      height: 42,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: C.primarySoft,
+    },
     heroKicker: {
       fontSize: 11,
       fontFamily: FONT_BOLD,
@@ -239,25 +237,26 @@ const makeShared = (C: AppTheme) =>
       marginTop: 4,
       fontVariant: ['tabular-nums'],
     },
-    heroMeta: { fontFamily: FONT_REGULAR,
-      fontSize: 12, color: C.sub, marginTop: 2 },
-    infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-    infoTxt: { flex: 1, fontFamily: FONT_REGULAR,
-      fontSize: 12, lineHeight: 17, color: C.sub },
-    divider: { height: 1, backgroundColor: C.border, marginVertical: 12 },
-    amount: { fontSize: 14, fontFamily: FONT_BOLD, color: C.ink, fontVariant: ['tabular-nums'] },
+    heroMeta: { fontFamily: FONT_REGULAR, fontSize: 12, color: C.sub, marginTop: 2 },
+
     badge: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      paddingHorizontal: 9,
-      paddingVertical: 4,
-      borderRadius: 999,
+      alignSelf: 'flex-start',
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 6,
+      marginTop: 4,
     },
-    badgeTxt: { fontSize: 11, fontFamily: FONT_BOLD },
+    badgeTxt: { fontSize: 10.5, fontFamily: FONT_BOLD },
   });
 
-export function useShared() {
-  const C = useAppTheme();
-  return useMemo(() => makeShared(C), [C]);
+const sharedCache = new Map<AppTheme, ReturnType<typeof makeShared>>();
+
+/** Shared stylesheet for `C`, created once per cached theme object. */
+export function getShared(C: AppTheme) {
+  let shared = sharedCache.get(C);
+  if (!shared) {
+    shared = makeShared(C);
+    sharedCache.set(C, shared);
+  }
+  return shared;
 }

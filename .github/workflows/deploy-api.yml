@@ -40,6 +40,7 @@ jobs:
     name: Build and push image
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -85,6 +86,7 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     environment:
@@ -150,12 +152,17 @@ jobs:
             IdentityFile ~/.ssh/erpkae_deploy
             IdentitiesOnly yes
             StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 15
+            ServerAliveInterval 15
+            ServerAliveCountMax 3
           EOF
           chmod 600 ~/.ssh/config
 
       - name: Deploy on the VPS (pull, stop api, migrate, start, wait for health)
         env:
           IMAGE_REF: ${{ needs.build.outputs.image }}:${{ needs.build.outputs.tag }}
+          DEPLOY_SHA: ${{ github.sha }}
           DEPLOY_APP_DIR: ${{ vars.DEPLOY_APP_DIR || '/opt/erpkae/app' }}
           DEPLOY_ETC_DIR: ${{ vars.DEPLOY_ETC_DIR || '/opt/erpkae/etc' }}
         run: |
@@ -164,11 +171,20 @@ jobs:
           ssh production "set -eu
             cd '${DEPLOY_APP_DIR}'
             git fetch --prune origin main
-            git checkout --force -B main origin/main
+            git checkout --force '${DEPLOY_SHA}'
             ERPKAE_ETC_DIR='${DEPLOY_ETC_DIR}' ./deploy/scripts/release.sh deploy '${IMAGE_REF}'"
 
-      - name: Smoke test public endpoints
-        id: smoke
+      - name: Smoke test public API
+        id: smoke_api
+        env:
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          SMOKE_ORIGIN: ${{ vars.WEB_BASE_URL }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: ./deploy/scripts/smoke.sh "$API_BASE_URL"
+
+      - name: Smoke test public web console
         env:
           SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
           SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
@@ -179,7 +195,7 @@ jobs:
 
       - name: Roll back to the previous image
         id: rollback
-        if: failure() && steps.smoke.outcome == 'failure'
+        if: failure() && steps.smoke_api.outcome == 'failure'
         env:
           DEPLOY_APP_DIR: ${{ vars.DEPLOY_APP_DIR || '/opt/erpkae/app' }}
           DEPLOY_ETC_DIR: ${{ vars.DEPLOY_ETC_DIR || '/opt/erpkae/etc' }}
@@ -190,7 +206,7 @@ jobs:
             ERPKAE_ETC_DIR='${DEPLOY_ETC_DIR}' ./deploy/scripts/release.sh rollback"
 
       - name: Smoke test after rollback
-        if: failure() && steps.smoke.outcome == 'failure' && steps.rollback.outcome == 'success'
+        if: failure() && steps.smoke_api.outcome == 'failure' && steps.rollback.outcome == 'success'
         env:
           SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
           SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}

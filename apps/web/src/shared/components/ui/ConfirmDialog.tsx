@@ -29,7 +29,7 @@ export function ConfirmDialog({
 }: Props) {
   const titleId = useId();
   return (
-    <Dialog open={open} onClose={onCancel} labelledBy={titleId}>
+    <Dialog open={open} onClose={onCancel} labelledBy={titleId} locked={pending}>
       <div className={MODAL_CARD}>
         <div className={MODAL_HEAD}>
           <h2 id={titleId} className={MODAL_TITLE}>

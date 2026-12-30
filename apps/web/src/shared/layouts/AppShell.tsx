@@ -7,7 +7,7 @@ import type { NavItem } from '@/shared/types/navigation';
 import type { ThemeMode } from '@/shared/types/theme';
 
 /** What `/health` says about the deployment; `demo` is null until the API has answered. */
-export type ApiStatus = { online: boolean; demo: boolean | null };
+export type ApiStatus = { online: boolean; checking: boolean; demo: boolean | null };
 
 type Props = {
   page: string;
@@ -46,8 +46,8 @@ export function AppShell({
   const [mobileNav, setMobileNav] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  // A failed request outrules the health check; otherwise the API is up when /health answers.
-  const apiDown = error !== null || !api.online;
+  // A failed request outrules the health check; while /health is pending the state is "checking".
+  const apiDown = error !== null || (!api.checking && !api.online);
   const activeItem = nav.find((item) => item.id === page);
 
   const focusMenuButton = () => {
@@ -107,7 +107,13 @@ export function AppShell({
     focusMenuButton();
   };
 
-  const statusText = error ? 'API ขัดข้อง' : api.online ? 'API ออนไลน์' : 'กำลังตรวจสอบ API';
+  const statusText = error
+    ? 'API ขัดข้อง'
+    : api.checking
+      ? 'กำลังตรวจสอบ API'
+      : api.online
+        ? 'API ออนไลน์'
+        : 'API ขัดข้อง';
 
   return (
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
@@ -217,7 +223,9 @@ export function AppShell({
             <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-sub">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <span
-                  className={`h-1.5 w-1.5 shrink-0 rounded-pill ${apiDown ? 'bg-danger' : 'bg-positive'}`}
+                  className={`h-1.5 w-1.5 shrink-0 rounded-pill ${
+                    apiDown ? 'bg-danger' : api.checking ? 'bg-line-strong' : 'bg-positive'
+                  }`}
                   aria-hidden="true"
                 />
                 {statusText}
@@ -283,7 +291,9 @@ export function AppShell({
           <div className="flex flex-none items-center gap-2.5">
             <span className="hidden items-center gap-1.5 rounded-pill border border-line bg-canvas px-3 py-1.5 text-caption font-medium whitespace-nowrap text-sub xl:inline-flex">
               <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-pill ${apiDown ? 'bg-danger' : 'bg-positive'}`}
+                className={`h-1.5 w-1.5 shrink-0 rounded-pill ${
+                  apiDown ? 'bg-danger' : api.checking ? 'bg-line-strong' : 'bg-positive'
+                }`}
                 aria-hidden="true"
               />
               {statusText}

@@ -9,6 +9,5 @@ export {
   useUsers,
   userKeys,
 } from './hooks/useUsers';
-export { UsersPage } from './pages/UsersPage';
 export { canManageUsers, USERS_ROLES } from './permissions';
 export { usersRoutes } from './routes';

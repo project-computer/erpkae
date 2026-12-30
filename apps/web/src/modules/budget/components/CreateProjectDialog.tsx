@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { FIELD, FIELD_LABEL, FORM_GRID, INPUT, PREVIEW_WARN } from '@/shared/components/form/styles';
-import { Dialog } from '@/shared/components/ui/Dialog';
+import { Dialog, useDialogLock } from '@/shared/components/ui/Dialog';
 import {
   MODAL_ACTIONS,
   MODAL_CARD_FORM,
@@ -8,7 +8,7 @@ import {
   MODAL_TITLE,
   btn,
 } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { useCreateProject } from '../hooks/useProjects';
 import type { Project } from '../types';
@@ -42,7 +42,8 @@ function CreateProjectForm({
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const createProject = useCreateProject();
-  const { notify } = useToast();
+  useDialogLock(createProject.isPending);
+  const notify = useNotify();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

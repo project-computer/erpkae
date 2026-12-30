@@ -9,7 +9,7 @@ import {
   INPUT,
   PREVIEW_WARN,
 } from '@/shared/components/form/styles';
-import { Dialog } from '@/shared/components/ui/Dialog';
+import { Dialog, useDialogLock } from '@/shared/components/ui/Dialog';
 import { Select } from '@/shared/components/ui/Select';
 import {
   MODAL_ACTIONS,
@@ -20,7 +20,7 @@ import {
   MONO,
   btn,
 } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { ROLE_OPTIONS } from '../constants';
 import { useCreateUser } from '../hooks/useUsers';
@@ -53,7 +53,8 @@ function AddUserForm({ titleId, onClose }: { titleId: string; onClose: () => voi
     null
   );
   const createUser = useCreateUser();
-  const { notify } = useToast();
+  useDialogLock(createUser.isPending);
+  const notify = useNotify();
 
   const trimmedName = name.trim();
   const trimmedUsername = username.trim();

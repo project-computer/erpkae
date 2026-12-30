@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { FIELD, FIELD_LABEL, FIELD_QTY, FORM_GRID, FORM_PREVIEW, INPUT, PREVIEW_WARN } from '@/shared/components/form/styles';
-import { Dialog } from '@/shared/components/ui/Dialog';
+import { Dialog, useDialogLock } from '@/shared/components/ui/Dialog';
 import {
   MODAL_ACTIONS,
   MODAL_CARD_FORM,
@@ -10,7 +10,7 @@ import {
   MONO,
   btn,
 } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { bahtToSatang, money, qtyText, satangToBahtInput } from '@/shared/utils/format';
 import { useSetInventoryPrice } from '../hooks/useInventory';
@@ -47,7 +47,8 @@ function SetPriceForm({
   );
   const [error, setError] = useState<string | null>(null);
   const savePrice = useSetInventoryPrice();
-  const { notify } = useToast();
+  useDialogLock(savePrice.isPending);
+  const notify = useNotify();
 
   const priceSatang = bahtToSatang(price);
   const invalid = priceSatang === null || priceSatang <= 0;

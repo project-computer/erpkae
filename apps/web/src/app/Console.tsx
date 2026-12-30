@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ChangePasswordDialog, ROLE_LABEL, useAuth } from '@/modules/auth';
 import { useSelectedProject } from '@/modules/budget';
+import { DASHBOARD_OPEN_ROWS } from '@/modules/dashboard/hooks/useDashboardData';
 import { useRequisitions } from '@/modules/requisitions';
+import { SKELETON } from '@/shared/components/ui/styles';
 import { ToastStack } from '@/shared/components/ui/Toast';
 import { useHealth } from '@/shared/hooks/useHealth';
 import { AppShell } from '@/shared/layouts/AppShell';
@@ -19,12 +21,13 @@ export function Console() {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const { project, error: projectsError, refetch: refetchProjects } = useSelectedProject();
   const projectId = project?.id;
-  // The badge only needs the open count, which comes back with every list call: ask for one row.
+  // The badge reads counts.open from the same open-list query the Dashboard uses, so both share one
+  // cache entry instead of issuing two nearly identical requests.
   const openQuery = useRequisitions(
-    { projectId, status: 'open', limit: 1 },
+    { projectId, status: 'open', limit: DASHBOARD_OPEN_ROWS },
     { enabled: projectId !== undefined }
   );
-  const { health, online, refresh: refreshHealth } = useHealth();
+  const { health, online, checking, refresh: refreshHealth } = useHealth();
 
   const role = user?.role ?? 'engineer';
   const allowedRoutes = useMemo(
@@ -55,11 +58,17 @@ export function Console() {
   );
 
   const queryError = projectsError ?? openQuery.error;
-  const error = queryError ? errorMessage(queryError, 'โหลดข้อมูลไม่สำเร็จ') : null;
+  const healthDown = !checking && !online;
+  const error = queryError
+    ? errorMessage(queryError, 'โหลดข้อมูลไม่สำเร็จ')
+    : healthDown
+      ? 'ไม่สามารถเชื่อมต่อ API ได้'
+      : null;
 
+  const refetchOpen = openQuery.refetch;
   const retry = useCallback(() => {
-    void Promise.all([refetchProjects(), openQuery.refetch(), refreshHealth()]);
-  }, [refetchProjects, openQuery, refreshHealth]);
+    void Promise.all([refetchProjects(), refetchOpen(), refreshHealth()]);
+  }, [refetchProjects, refetchOpen, refreshHealth]);
 
   if (!user) return null;
 
@@ -78,9 +87,19 @@ export function Console() {
           onThemeMode={setMode}
           error={error}
           onRetry={retry}
-          api={{ online, demo: health ? health.demo : null }}
+          api={{ online, checking, demo: health ? health.demo : null }}
         >
-          <Page />
+          <Suspense
+            fallback={
+              <div className="flex flex-col gap-4" aria-busy="true" aria-live="polite">
+                <span className="sr-only">กำลังโหลดหน้า</span>
+                <div className={`${SKELETON} h-[104px] rounded-[12px]`} />
+                <div className={`${SKELETON} h-[280px] rounded-[12px]`} />
+              </div>
+            }
+          >
+            <Page />
+          </Suspense>
         </AppShell>
       </NavigationProvider>
       <ChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />

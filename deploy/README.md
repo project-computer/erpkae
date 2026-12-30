@@ -17,7 +17,7 @@ architecture and the reasoning.
 | `apps/api/scripts/fetch-archive.ts` | Lists / downloads daily archives from the bucket into `/data/import`. |
 | `deploy/compose.yaml` | `api` + `cloudflared`, plus one-off jobs (`migrate`, `create-user`, `daily-backup`, `db-verify`, `fetch-archive`, `ops`). |
 | `deploy/scripts/*.sh` | Host-side wrappers: `compose.sh`, `release.sh`, `daily-backup.sh`, `db-verify.sh`, `restore.sh`, `smoke.sh`. |
-| `deploy/systemd/erpkae-backup.{service,timer}` | Daily backup timer (02:15 UTC = 09:15 Bangkok, catches up after downtime). |
+| `deploy/systemd/erpkae-backup.{service,timer}` | Daily backup timer (19:15 UTC = 02:15 Bangkok next day, catches up after downtime). |
 | `deploy/.env.example`, `deploy/api.env.example` | Templates for the two env files; real files live only on the server (`0600`). |
 | `.github/workflows/deploy-api.yml` | **Manual (`workflow_dispatch` from `main`) only for now**: build/push `ghcr.io/<owner>/erpkae-api:sha-<short>` → deploy via SSH → public smoke test → automatic rollback on failed smoke. |
 | `.github/workflows/backup-verify.yml` | **Manual (`workflow_dispatch`) restore drill for now** (weekly schedule commented out until R2 backups run): restore the latest replica + newest daily archive, verify both, boot the API on the restored copy and smoke it. |
@@ -297,7 +297,7 @@ a rollback.
 ### `.github/workflows/backup-verify.yml`
 
 Manual `workflow_dispatch` only for now; once R2 backups are running, uncomment the weekly schedule
-(Mondays 03:30 UTC, after the 02:15 UTC daily backup). It restores the latest Litestream replica
+(Mondays 03:30 UTC, after the 19:15 UTC daily backup). It restores the latest Litestream replica
 into a temp directory and runs `verify-db`; boots the API on that restored copy with
 `NODE_ENV=production` and runs the unauthenticated `smoke.sh` checks against it; downloads the newest
 daily archive, checks its `.sha256`, fails if it is older than 36 hours, and runs `verify-db` on it.

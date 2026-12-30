@@ -11,7 +11,6 @@ import { FONT_REGULAR, FONT_BOLD, useAppTheme, type AppTheme } from '../theme';
 
 type Props = {
   title: string;
-  account: string;
   role: Role;
   children: React.ReactNode;
 };
@@ -21,12 +20,13 @@ type Props = {
  * workspace title, account line, icon-only theme cycle + switch-account buttons,
  * and an icon tab bar with a soft pill behind the active tab.
  */
-export function WorkspaceTabs({ title, account, role, children }: Props) {
+export function WorkspaceTabs({ title, role, children }: Props) {
   const router = useRouter();
   const C = useAppTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const meta = ROLE_META[role];
   const tone = meta.tone(C);
+  const account = `${meta.name} · ${meta.title}`;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>

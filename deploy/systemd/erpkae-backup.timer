@@ -1,8 +1,8 @@
 [Unit]
-Description=ERPKAE daily backup timer (02:15 UTC = 09:15 Bangkok)
+Description=ERPKAE daily backup timer (19:15 UTC = 02:15 Bangkok, outside working hours)
 
 [Timer]
-OnCalendar=*-*-* 02:15:00 UTC
+OnCalendar=*-*-* 19:15:00 UTC
 RandomizedDelaySec=5min
 Persistent=true
 

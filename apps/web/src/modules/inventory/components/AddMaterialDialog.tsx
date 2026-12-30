@@ -9,7 +9,7 @@ import {
   INPUT,
   PREVIEW_WARN,
 } from '@/shared/components/form/styles';
-import { Dialog } from '@/shared/components/ui/Dialog';
+import { Dialog, useDialogLock } from '@/shared/components/ui/Dialog';
 import {
   MODAL_ACTIONS,
   MODAL_CARD_FORM,
@@ -17,7 +17,7 @@ import {
   MODAL_TITLE,
   btn,
 } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { bahtToSatang } from '@/shared/utils/format';
 import { useAddInventory } from '../hooks/useInventory';
@@ -57,7 +57,8 @@ function AddMaterialForm({
   const [price, setPrice] = useState('');
   const [error, setError] = useState<string | null>(null);
   const addInventory = useAddInventory();
-  const { notify } = useToast();
+  useDialogLock(addInventory.isPending);
+  const notify = useNotify();
 
   // The price is typed in baht; the API takes integer satang.
   const priceSatang = bahtToSatang(price);
