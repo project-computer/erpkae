@@ -11,7 +11,7 @@ ARG BUN_VERSION=1.5.0
 ARG LITESTREAM_VERSION=0.5.21
 
 # --- 1. Production node_modules from the pnpm lockfile -------------------------
-FROM node:24-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 RUN npm install -g pnpm@12.31.0
 WORKDIR /repo
 # The workspace manifests must be present so pnpm can verify the frozen lockfile.

@@ -15,7 +15,7 @@
 | CI | — | `bun test` + `tsc` + Docker build (no push) | Throwaway SQLite per run (`apps/api/tests/setup.ts`) | `.github/workflows/ci.yml` |
 | Production *(runtime built, not provisioned yet)* | Cloudflare Pages | VPS Docker Compose behind Cloudflare Tunnel | SQLite on volume `erpkae-data` (`/data/erpkae.db`) + Litestream → R2 | See [`../deploy/README.md`](../deploy/README.md) |
 
-Required tools: Node 24 (`.nvmrc`), pnpm 12.31.0 (`packageManager` in root `package.json`), Bun 1.5.0
+Required tools: Node 26 (`.nvmrc`, current LTS "Lithium"), pnpm 12.31.0 (`packageManager` in root `package.json`), Bun 1.5.0
 (`.bun-version`), Docker Engine with the Compose plugin (production runtime, and CI's image build).
 
 ## 2. Accounts
