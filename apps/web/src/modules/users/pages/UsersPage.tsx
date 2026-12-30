@@ -67,6 +67,8 @@ export function UsersPage() {
     <>
       <PageHeader
         title="ผู้ใช้งาน"
+        icon="users"
+        sub="จัดการบัญชีและสิทธิ์การใช้งานของทีมงานในโครงการ"
         actions={
           <button type="button" className={btn('primary')} onClick={() => setAddOpen(true)}>
             เพิ่มผู้ใช้

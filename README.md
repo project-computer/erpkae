@@ -12,6 +12,7 @@ erpkae/
 │  └─ api/      # Bun + ElysiaJS REST API + SQLite (bun:sqlite)
 ├─ packages/
 │  └─ design-tokens/  # แหล่งจริงของสี/ตัวอักษร/ระยะ (light + dark) ใช้ร่วม web และ mobile
+├─ brand/       # icon/mascot artwork + previews + concept history (ดู brand/README.md)
 ├─ deploy/      # Docker Compose (api + cloudflared), scripts (backup/restore/verify/smoke), systemd timer
 ├─ docs/        # production-plan.md, runbook.md, hosting-costs.md
 ├─ DESIGN.md    # design system: direction, tokens, components, patterns, accessibility

@@ -133,7 +133,7 @@ export function InventoryTable({
   );
 
   return (
-    <section className={`${PANEL} mt-5`} aria-label="รายการวัสดุ" data-sample={sample}>
+    <section className={`${PANEL} mt-6`} aria-label="รายการวัสดุ" data-sample={sample}>
       <div className={PANEL_HEAD}>
         <div className="flex items-baseline gap-2">
           <h2 className={PANEL_TITLE}>รายการวัสดุ</h2>

@@ -1,70 +1,73 @@
 import { Tabs, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useErpStore } from '../store/useErpStore';
-import { useAppTheme, type AppTheme, type ThemeMode } from '../theme';
+import { BrandMark } from './BrandMark';
+import { Icon, type IconName } from './Icon';
+import { ThemeCycleButton } from './ThemeControl';
+import { ROLE_META } from '../roles';
+import type { Role } from '../store/useErpStore';
+import { FONT_REGULAR, FONT_BOLD, useAppTheme, type AppTheme } from '../theme';
 
 type Props = {
   title: string;
   account: string;
+  role: Role;
   children: React.ReactNode;
 };
 
-const NEXT: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark', dark: 'system' };
-const THEME_LABEL: Record<ThemeMode, string> = { system: 'ระบบ', light: 'สว่าง', dark: 'มืด' };
-
-export function WorkspaceTabs({ title, account, children }: Props) {
+/**
+ * Shared workspace chrome: a compact app bar with the role-tinted mark,
+ * workspace title, account line, icon-only theme cycle + switch-account buttons,
+ * and an icon tab bar with a soft pill behind the active tab.
+ */
+export function WorkspaceTabs({ title, account, role, children }: Props) {
   const router = useRouter();
   const C = useAppTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-  const themeMode = useErpStore((s) => s.themeMode);
-  const setThemeMode = useErpStore((s) => s.setThemeMode);
+  const meta = ROLE_META[role];
+  const tone = meta.tone(C);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.top}>
-        <View style={styles.brandMark} accessibilityElementsHidden importantForAccessibility="no">
-          <Text style={styles.brandMarkTxt}>E</Text>
+        <BrandMark size={36} icon={meta.icon} tone={tone} />
+        <View style={styles.heading}>
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          <Text style={styles.account} numberOfLines={1}>
+            {account}
+          </Text>
         </View>
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-        <View style={styles.pills}>
-          <TouchableOpacity
-            style={styles.themePill}
-            onPress={() => setThemeMode(NEXT[themeMode])}
-            accessibilityRole="button"
-            accessibilityLabel={`ธีม ${THEME_LABEL[themeMode]} แตะเพื่อเปลี่ยน`}
-          >
-            <Text style={styles.themeTxt}>{THEME_LABEL[themeMode]}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.switchPill}
+        <View style={styles.actions}>
+          <ThemeCycleButton />
+          <Pressable
             onPress={() => router.replace('/')}
             accessibilityRole="button"
             accessibilityLabel="สลับบัญชี"
+            hitSlop={6}
+            style={({ pressed }) => [styles.actionBtn, pressed && styles.actionBtnPressed]}
           >
-            <Text style={styles.switchTxt}>{account} · Switch</Text>
-          </TouchableOpacity>
+            <Icon name="transfer" size={18} color={C.ink} strokeWidth={1.8} />
+          </Pressable>
         </View>
       </View>
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarIcon: () => null,
-          tabBarLabelPosition: 'beside-icon',
-          tabBarItemStyle: { justifyContent: 'center' },
+          tabBarActiveTintColor: C.primary,
+          tabBarInactiveTintColor: C.sub,
           tabBarStyle: {
             backgroundColor: C.card,
             borderTopColor: C.border,
-            height: 52,
-            paddingBottom: 4,
-            paddingTop: 4,
+            height: 64,
+            paddingTop: 7,
+            paddingBottom: 6,
           },
-          tabBarActiveTintColor: C.primary,
-          tabBarInactiveTintColor: C.sub,
-          tabBarLabelStyle: { fontSize: C.type.label.size, fontWeight: '600' },
+          tabBarItemStyle: { paddingVertical: 0 },
+          tabBarLabelStyle: { fontSize: 11, fontFamily: FONT_BOLD, letterSpacing: 0.1 },
+          tabBarIconStyle: { marginTop: 0 },
         }}
       >
         {children}
@@ -73,49 +76,77 @@ export function WorkspaceTabs({ title, account, children }: Props) {
   );
 }
 
+function TabBarIcon({
+  name,
+  color,
+  focused,
+}: {
+  name: IconName;
+  color: ColorValue;
+  focused: boolean;
+}) {
+  const C = useAppTheme();
+  return (
+    <View style={[tabStyles.pill, focused && { backgroundColor: C.primarySoft }]}>
+      <Icon
+        name={name}
+        size={20}
+        color={typeof color === 'string' ? color : C.sub}
+        strokeWidth={focused ? 2 : 1.6}
+      />
+    </View>
+  );
+}
+
+/** Build a `tabBarIcon` option for `<Tabs.Screen>` using our semantic icon set. */
+export function tabIcon(name: IconName) {
+  return function WorkspaceTabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
+    return <TabBarIcon name={name} color={color} focused={focused} />;
+  };
+}
+
+const tabStyles = StyleSheet.create({
+  pill: {
+    width: 46,
+    height: 26,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+
 const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
-    safe: { flex: 1, backgroundColor: C.card },
+    safe: { flex: 1, backgroundColor: C.bg },
     top: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 9,
-      backgroundColor: C.card,
+      gap: 10,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      backgroundColor: C.bg,
       borderBottomWidth: 1,
       borderBottomColor: C.border,
     },
-    brandMark: {
-      width: 24,
-      height: 24,
-      borderRadius: C.radius.nav - 2,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.primary,
-    },
-    brandMarkTxt: { color: C.onPrimary, fontSize: C.type.label.size, fontWeight: '700' },
+    heading: { flex: 1, minWidth: 0 },
     title: {
-      flexShrink: 1,
-      fontSize: C.type.h1.size,
-      fontWeight: '600',
+      fontSize: 17,
+      fontFamily: FONT_BOLD,
+      letterSpacing: -0.2,
       color: C.ink,
     },
-    pills: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' },
-    themePill: {
-      backgroundColor: C.primarySoft,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: C.radius.pill,
-    },
-    themeTxt: { fontSize: C.type.label.size, fontWeight: '600', color: C.onPrimarySoft },
-    switchPill: {
-      backgroundColor: C.raised,
+    account: { fontFamily: FONT_REGULAR,
+      fontSize: 12, color: C.sub, marginTop: 1 },
+    actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    actionBtn: {
+      width: 38,
+      height: 38,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: C.card,
       borderWidth: 1,
       borderColor: C.border,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: C.radius.pill,
     },
-    switchTxt: { fontSize: C.type.label.size, fontWeight: '500', color: C.sub },
+    actionBtnPressed: { backgroundColor: C.raised, opacity: 0.9 },
   });

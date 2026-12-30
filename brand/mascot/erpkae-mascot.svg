@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- ERPKAÉ icon: beaver constructor mascot — flat illustration, hard hat + overalls on ink -->
+  <rect width="1024" height="1024" fill="#1D1B18"/>
+  <circle cx="512" cy="560" r="412" fill="#25211D"/>
+
+  <g transform="translate(512 540) scale(1.04) translate(-512 -540)">
+    <!-- paddle tail behind body -->
+    <g transform="rotate(38 696 676)">
+      <ellipse cx="696" cy="676" rx="128" ry="76" fill="#8A532E"/>
+      <g fill="none" stroke="#6A3F22" stroke-width="10" stroke-linecap="round">
+        <path d="M 626 640 L 766 682"/>
+        <path d="M 640 688 L 752 636"/>
+        <path d="M 664 642 L 728 710"/>
+      </g>
+    </g>
+
+    <!-- feet -->
+    <ellipse cx="410" cy="868" rx="78" ry="36" fill="#8A532E"/>
+    <ellipse cx="614" cy="868" rx="78" ry="36" fill="#8A532E"/>
+
+    <!-- ears peeking below the brim -->
+    <circle cx="318" cy="366" r="44" fill="#D9843B"/>
+    <circle cx="318" cy="366" r="22" fill="#A85A2B"/>
+    <circle cx="706" cy="366" r="44" fill="#D9843B"/>
+    <circle cx="706" cy="366" r="22" fill="#A85A2B"/>
+
+    <!-- body -->
+    <path d="M 512 452 C 402 452 340 566 340 700 C 340 806 404 868 512 868 C 620 868 684 806 684 700 C 684 566 622 452 512 452 Z" fill="#D9843B"/>
+
+    <!-- cream belly peeking above bib -->
+    <ellipse cx="512" cy="580" rx="96" ry="62" fill="#F2D4AA"/>
+
+    <!-- overalls -->
+    <path d="M 424 602 L 398 476 L 436 468 L 462 596 Z" fill="#2C2926"/>
+    <path d="M 600 602 L 626 476 L 588 468 L 562 596 Z" fill="#2C2926"/>
+    <path d="M 512 574 C 568 574 626 612 644 686 C 658 748 654 820 634 858 L 390 858 C 370 820 366 748 380 686 C 398 612 456 574 512 574 Z" fill="#2C2926"/>
+    <rect x="462" y="650" width="100" height="80" rx="16" fill="#3B3733"/>
+    <path d="M 488 692 L 504 708 L 534 672" fill="none" stroke="#F5B82E" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="440" cy="590" r="12" fill="#F5B82E"/>
+    <circle cx="584" cy="590" r="12" fill="#F5B82E"/>
+
+    <!-- left arm resting -->
+    <path d="M 372 606 Q 320 640 308 706" fill="none" stroke="#D9843B" stroke-width="78" stroke-linecap="round"/>
+    <ellipse cx="304" cy="716" rx="42" ry="40" fill="#A85A2B"/>
+
+    <!-- head -->
+    <rect x="316" y="244" width="392" height="256" rx="118" fill="#D9843B"/>
+
+    <!-- face -->
+    <ellipse cx="512" cy="452" rx="122" ry="66" fill="#F2D4AA"/>
+    <ellipse cx="430" cy="388" rx="17" ry="19" fill="#1D1B18"/>
+    <circle cx="424" cy="381" r="6" fill="#F7E3C3"/>
+    <ellipse cx="594" cy="388" rx="17" ry="19" fill="#1D1B18"/>
+    <circle cx="588" cy="381" r="6" fill="#F7E3C3"/>
+    <path d="M 484 408 Q 512 396 540 408 Q 546 419 512 442 Q 478 419 484 408 Z" fill="#1D1B18"/>
+    <path d="M 512 442 V 456" fill="none" stroke="#1D1B18" stroke-width="10" stroke-linecap="round"/>
+    <path d="M 464 454 Q 512 474 560 454" fill="none" stroke="#1D1B18" stroke-width="11" stroke-linecap="round"/>
+    <rect x="489" y="462" width="20" height="44" rx="6" fill="#FFFDF7"/>
+    <rect x="515" y="462" width="20" height="44" rx="6" fill="#FFFDF7"/>
+
+    <!-- hard hat -->
+    <path d="M 336 302 C 336 212 408 170 512 170 C 616 170 688 212 688 302 Z" fill="#F5B82E"/>
+    <path d="M 488 178 Q 512 166 536 178 L 540 302 L 484 302 Z" fill="#FFD05A"/>
+    <path d="M 384 270 C 392 228 420 200 456 188" fill="none" stroke="#FFE29A" stroke-width="16" stroke-linecap="round"/>
+    <rect x="282" y="288" width="460" height="48" rx="24" fill="#DE9A1C"/>
+    <path d="M 314 312 H 384" fill="none" stroke="#FFD05A" stroke-width="11" stroke-linecap="round"/>
+
+    <!-- waving right arm -->
+    <path d="M 652 608 Q 716 580 746 508" fill="none" stroke="#D9843B" stroke-width="78" stroke-linecap="round"/>
+    <ellipse cx="756" cy="470" rx="44" ry="42" fill="#A85A2B"/>
+    <g fill="none" stroke="#F5B82E" stroke-width="13" stroke-linecap="round">
+      <path d="M 832 432 Q 850 454 846 484"/>
+      <path d="M 864 414 Q 888 448 882 492" opacity="0.75"/>
+    </g>
+  </g>
+</svg>

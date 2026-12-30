@@ -59,6 +59,8 @@ export function BudgetPage() {
     <>
       <PageHeader
         title="งบประมาณ"
+        icon="budget"
+        sub="เปรียบเทียบงบประมาณ การใช้จ่ายจริง และความคืบหน้าของแต่ละหมวดงาน"
         context={<ProjectContext />}
         actions={
           <>

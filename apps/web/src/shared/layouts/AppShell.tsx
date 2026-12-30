@@ -24,10 +24,10 @@ type Props = {
 };
 
 const NAV_ITEM =
-  'ui-press ui-focus flex h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-nav border-0 bg-transparent px-2.5 text-left font-sans text-small font-medium text-sub no-underline transition-colors duration-[var(--motion-hover)] ease-color hover:bg-accent hover:text-on-accent aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent';
+  'ui-press ui-focus relative flex h-10 shrink-0 cursor-pointer items-center gap-3 rounded-[10px] border-0 bg-transparent px-3 text-left font-sans text-[13.5px] font-medium text-sub no-underline transition-colors duration-[var(--motion-hover)] ease-color before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-action before:opacity-0 before:transition-opacity before:duration-[var(--motion-hover)] hover:bg-accent hover:text-on-accent aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent aria-[current=page]:before:opacity-100';
 
 const QUIET_BUTTON =
-  'ui-press ui-focus inline-flex h-7 shrink-0 cursor-pointer items-center rounded-control border-0 bg-transparent px-1.5 font-sans text-caption font-medium text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-accent hover:text-on-accent';
+  'ui-press ui-focus inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-surface px-3 font-sans text-caption font-medium text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:border-line-strong hover:bg-raised hover:text-ink';
 
 /** Application chrome shared by every module: sidebar, topbar with breadcrumbs, mobile drawer and error banner. */
 export function AppShell({
@@ -107,6 +107,8 @@ export function AppShell({
     focusMenuButton();
   };
 
+  const statusText = error ? 'API ขัดข้อง' : api.online ? 'API ออนไลน์' : 'กำลังตรวจสอบ API';
+
   return (
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
       <a
@@ -127,20 +129,20 @@ export function AppShell({
 
       <aside
         id="app-sidebar"
-        className={`fixed inset-y-0 left-0 z-50 flex w-[var(--sidebar-w)] flex-col border-r border-line bg-surface px-3.5 pt-5 pb-3.5 transition-transform duration-200 ease-standard lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[var(--sidebar-w)] flex-col border-r border-line bg-surface px-4 pt-5 pb-4 transition-transform duration-200 ease-standard lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:translate-x-0 ${
           mobileNav ? 'translate-x-0 shadow-pop lg:shadow-none' : '-translate-x-full max-lg:invisible'
         }`}
       >
-        <div className="flex items-center gap-2.5 px-2.5 pb-5">
-          <span
-            className="grid h-[34px] w-[34px] flex-none place-items-center rounded-nav bg-action text-on-action"
+        <div className="flex items-center gap-3 px-1.5 pb-6">
+          <img
+            src="/favicon.svg"
+            alt=""
+            className="h-10 w-10 flex-none rounded-[11px] shadow-sm ring-1 ring-line"
             aria-hidden="true"
-          >
-            <Icon name="inventory" size={18} />
-          </span>
+          />
           <div className="min-w-0">
             <strong
-              className="block text-[15px] leading-tight font-bold tracking-[0.02em]"
+              className="block text-[17px] leading-tight font-bold tracking-[0.01em] text-ink"
               translate="no"
             >
               ERPKAE
@@ -150,7 +152,7 @@ export function AppShell({
           <button
             ref={closeButtonRef}
             type="button"
-            className="ml-auto grid h-8 w-8 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-accent hover:text-on-accent lg:hidden"
+            className="ui-press ui-focus ml-auto grid h-9 w-9 flex-none cursor-pointer place-items-center rounded-[10px] border border-line bg-surface text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:border-line-strong hover:text-ink lg:hidden"
             onClick={closeMobileNav}
             aria-label="ปิดเมนู"
           >
@@ -158,6 +160,9 @@ export function AppShell({
           </button>
         </div>
 
+        <p className="px-3 pb-2 text-[11px] font-semibold tracking-[0.08em] text-faint uppercase">
+          เมนูหลัก
+        </p>
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" aria-label="เมนูหลัก">
           {nav.map((item) => (
             <AppLink
@@ -171,12 +176,12 @@ export function AppShell({
                 requestAnimationFrame(() => document.getElementById('main')?.focus());
               }}
             >
-              <Icon name={item.icon} size={18} />
+              <Icon name={item.icon} size={19} />
               <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
                 {item.label}
               </span>
               {item.badge !== undefined && item.badge > 0 && (
-                <span className="ml-auto rounded-pill bg-muted px-1.5 py-px font-mono text-caption font-medium text-sub tabular-nums">
+                <span className="ml-auto rounded-pill bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-sub tabular-nums shadow-sm">
                   {item.badge}
                 </span>
               )}
@@ -184,65 +189,67 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className="mt-auto border-t border-line pt-3.5">
-          <div className="flex items-center gap-2.5 px-1">
-            <span
-              className="grid h-[31px] w-[31px] flex-none place-items-center rounded-nav bg-accent text-label font-bold text-on-accent"
-              aria-hidden="true"
-            >
-              {user.name.trim().charAt(0) || '?'}
-            </span>
-            <div className="min-w-0 flex-1">
-              <strong className="block overflow-hidden text-ellipsis whitespace-nowrap text-caption font-semibold text-ink">
-                {user.name}
-              </strong>
-              <span className="mt-0.5 block text-caption text-sub">{user.roleLabel}</span>
+        <div className="mt-auto pt-4">
+          <div className="rounded-[14px] border border-line bg-canvas p-3">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="grid h-9 w-9 flex-none place-items-center rounded-[10px] bg-action text-[13px] font-bold text-on-action"
+                aria-hidden="true"
+              >
+                {user.name.trim().charAt(0) || '?'}
+              </span>
+              <div className="min-w-0 flex-1">
+                <strong className="block overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-semibold text-ink">
+                  {user.name}
+                </strong>
+                <span className="mt-0.5 block text-caption text-sub">{user.roleLabel}</span>
+              </div>
+              <button
+                type="button"
+                className={`${QUIET_BUTTON} h-8 px-2.5`}
+                onClick={onLogout}
+                aria-label="ออกจากระบบ"
+                title="ออกจากระบบ"
+              >
+                ออก
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-sub">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-pill ${apiDown ? 'bg-danger' : 'bg-positive'}`}
+                  aria-hidden="true"
+                />
+                {statusText}
+              </span>
+              {api.demo !== null && (
+                <>
+                  <span aria-hidden="true" className="opacity-50">
+                    ·
+                  </span>
+                  <span className="whitespace-nowrap">{api.demo ? 'ข้อมูลตัวอย่าง' : 'ข้อมูลจริง'}</span>
+                </>
+              )}
             </div>
             <button
               type="button"
-              className={QUIET_BUTTON}
-              onClick={onLogout}
-              aria-label="ออกจากระบบ"
-              title="ออกจากระบบ"
+              className="ui-press ui-focus mt-2.5 inline-flex h-8 w-full cursor-pointer items-center justify-center rounded-[9px] border border-line bg-surface px-2 text-caption font-medium text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:border-line-strong hover:text-ink"
+              onClick={onChangePassword}
+              aria-label="เปลี่ยนรหัสผ่าน"
+              title="เปลี่ยนรหัสผ่าน"
             >
-              ออก
+              เปลี่ยนรหัสผ่าน
             </button>
           </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-1 text-caption text-sub">
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-pill ${apiDown ? 'bg-danger' : 'bg-positive'}`}
-                aria-hidden="true"
-              />
-              {error ? 'API ขัดข้อง' : api.online ? 'API ออนไลน์' : 'กำลังตรวจสอบ API'}
-            </span>
-            {api.demo !== null && (
-              <>
-                <span aria-hidden="true" className="opacity-50">
-                  ·
-                </span>
-                <span className="whitespace-nowrap">{api.demo ? 'ข้อมูลตัวอย่าง' : 'ข้อมูลจริง'}</span>
-              </>
-            )}
-          </div>
-          <button
-            type="button"
-            className={`${QUIET_BUTTON} -ml-1.5 mt-1`}
-            onClick={onChangePassword}
-            aria-label="เปลี่ยนรหัสผ่าน"
-            title="เปลี่ยนรหัสผ่าน"
-          >
-            เปลี่ยนรหัสผ่าน
-          </button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-col" inert={mobileNav}>
-        <header className="sticky top-0 z-30 flex h-[var(--topbar-h)] items-center gap-3 border-b border-line bg-surface px-5 max-mobile:px-4 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[var(--topbar-h)] items-center gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
           <button
             ref={menuButtonRef}
             type="button"
-            className="grid h-8 w-8 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:bg-accent hover:text-on-accent lg:hidden"
+            className="ui-press ui-focus grid h-9 w-9 flex-none cursor-pointer place-items-center rounded-[10px] border border-line bg-surface text-ink transition-colors duration-[var(--motion-hover)] ease-color hover:bg-raised lg:hidden"
             onClick={() => setMobileNav(true)}
             aria-label="เปิดเมนูนำทาง"
             aria-expanded={mobileNav}
@@ -250,30 +257,51 @@ export function AppShell({
           >
             <Icon name="menu" size={19} />
           </button>
+          <img
+            src="/favicon.svg"
+            alt=""
+            className="h-8 w-8 flex-none rounded-[9px] lg:hidden"
+            aria-hidden="true"
+          />
           <nav
-            className="flex min-w-0 flex-1 items-center gap-2.5 text-caption text-sub"
+            className="flex min-w-0 flex-1 items-center gap-2 text-caption text-sub"
             aria-label="เส้นทางปัจจุบัน"
           >
             <span
-              className="hidden overflow-hidden text-ellipsis whitespace-nowrap sm:inline"
+              className="hidden overflow-hidden text-ellipsis whitespace-nowrap lg:inline"
               translate="no"
             >
               ERPKAE
             </span>
-            <span className="hidden opacity-50 sm:inline" aria-hidden="true">
+            <span className="hidden opacity-40 lg:inline" aria-hidden="true">
               /
             </span>
-            <strong className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-ink">
+            <strong className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-semibold text-ink">
               {activeItem?.label ?? page}
             </strong>
           </nav>
-          <div className="flex flex-none items-center gap-2">
+          <div className="flex flex-none items-center gap-2.5">
+            <span className="hidden items-center gap-1.5 rounded-pill border border-line bg-canvas px-3 py-1.5 text-caption font-medium whitespace-nowrap text-sub xl:inline-flex">
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-pill ${apiDown ? 'bg-danger' : 'bg-positive'}`}
+                aria-hidden="true"
+              />
+              {statusText}
+              {api.demo !== null && (
+                <>
+                  <span aria-hidden="true" className="opacity-50">
+                    ·
+                  </span>
+                  <span>{api.demo ? 'ข้อมูลตัวอย่าง' : 'ข้อมูลจริง'}</span>
+                </>
+              )}
+            </span>
             <ThemeControl mode={themeMode} onChange={onThemeMode} />
           </div>
         </header>
 
         <main
-          className="mx-auto w-full max-w-[var(--content-max)] px-[var(--page-pad)] py-7 pb-14 max-lg:px-6 max-mobile:px-[var(--page-pad-mobile)] max-mobile:py-5"
+          className="mx-auto w-full max-w-[var(--content-max)] px-[var(--page-pad)] py-8 pb-16 max-lg:px-6 max-lg:py-7 max-mobile:px-[var(--page-pad-mobile)] max-mobile:py-6"
           id="main"
           tabIndex={-1}
         >

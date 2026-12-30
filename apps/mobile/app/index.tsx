@@ -1,34 +1,28 @@
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useErpStore, type Role } from '../store/useErpStore';
-import { useAppTheme, type AppTheme, type ThemeMode } from '../theme';
-
-type Account = { role: Role; name: string; title: string; route: Href };
-
-const ACCOUNTS: Account[] = [
-  { role: 'engineer', name: 'Somchai K.', title: 'Site Engineer', route: '/(site)/request' },
-  { role: 'warehouse', name: 'Niran P.', title: 'Warehouse', route: '/(stock)/queue' },
-  { role: 'office', name: 'Ploy S.', title: 'Office & BOQ', route: '/(office)/scope' },
-  { role: 'admin', name: 'Krit T.', title: 'Admin', route: '/(admin)/overview' },
-];
-
-const THEMES: { id: ThemeMode; label: string }[] = [
-  { id: 'system', label: 'ระบบ' },
-  { id: 'light', label: 'สว่าง' },
-  { id: 'dark', label: 'มืด' },
-];
+import { Icon } from '../components/Icon';
+import { ThemeSegmentedControl } from '../components/ThemeControl';
+import { ACCOUNTS, type RoleMeta } from '../roles';
+import { useErpStore } from '../store/useErpStore';
+import { FONT_REGULAR, FONT_BOLD, useAppTheme, type AppTheme } from '../theme';
 
 export default function AccountSelectScreen() {
   const router = useRouter();
   const setRole = useErpStore((s) => s.setRole);
-  const themeMode = useErpStore((s) => s.themeMode);
-  const setThemeMode = useErpStore((s) => s.setThemeMode);
+  const tasks = useErpStore((s) => s.tasks);
+  const inventory = useErpStore((s) => s.inventory);
+  const daysLeft = useErpStore((s) => s.daysLeft);
   const C = useAppTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
 
-  const enterWorkspace = (acc: Account) => {
+  const budget = tasks.reduce((sum, t) => sum + t.budget, 0);
+  const spent = tasks.reduce((sum, t) => sum + t.actualCost, 0);
+  const progress =
+    tasks.length > 0 ? Math.round(tasks.reduce((sum, t) => sum + t.progress, 0) / tasks.length) : 0;
+
+  const enterWorkspace = (acc: RoleMeta) => {
     setRole(acc.role);
     router.replace(acc.route);
   };
@@ -36,54 +30,107 @@ export default function AccountSelectScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
-        <View style={styles.brandRow}>
-          <View style={styles.brandMark} accessibilityElementsHidden importantForAccessibility="no">
-            <Text style={styles.brandMarkTxt}>E</Text>
+        <View style={styles.topGroup}>
+          <View style={styles.topBar}>
+            <View style={styles.brandRow}>
+              <Image
+                source={require('../assets/icon.png')}
+                style={styles.brandIcon}
+                accessibilityIgnoresInvertColors
+              />
+              <View>
+                <Text style={styles.brand}>ERPKAE</Text>
+                <Text style={styles.tagline}>Construction ERP</Text>
+              </View>
+            </View>
+            <ThemeSegmentedControl />
           </View>
-          <View>
-            <Text style={styles.brand}>ERPKAE</Text>
-            <Text style={styles.kicker}>Construction ERP</Text>
+
+          <View style={styles.hero}>
+            <Text style={styles.title}>เลือกบัญชีใช้งาน</Text>
+            <Text style={styles.subtitle}>
+              เข้าใช้งานตามบทบาทของคุณ เพื่อจัดการงานในโครงการ
+            </Text>
           </View>
         </View>
 
-        <Text style={styles.prompt}>เลือกบัญชีใช้งาน</Text>
+        <View style={styles.midGroup}>
+          <View style={[styles.project, { backgroundColor: C.card, borderColor: C.border }]}>
+            <View style={styles.projectTop}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.projectKicker}>โครงการปัจจุบัน</Text>
+                <Text style={styles.projectName} numberOfLines={1}>
+                  โครงการบ้านท่าอากาศยาน A (บางนา)
+                </Text>
+              </View>
+              <View style={[styles.daysPill, { backgroundColor: C.primarySoft }]}>
+                <Text style={[styles.daysTxt, { color: C.onPrimarySoft }]}>
+                  เหลือ {daysLeft} วัน
+                </Text>
+              </View>
+            </View>
 
-        <View style={styles.themes} accessibilityLabel="ธีม">
-          {THEMES.map((t) => (
-            <TouchableOpacity
-              key={t.id}
-              style={[styles.themeChip, themeMode === t.id && styles.themeChipOn]}
-              onPress={() => setThemeMode(t.id)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: themeMode === t.id }}
-            >
-              <Text style={[styles.themeTxt, themeMode === t.id && styles.themeTxtOn]}>
-                {t.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+            <View style={styles.progressHeader}>
+              <Text style={styles.statLabel}>ความคืบหน้ารวม</Text>
+              <Text style={styles.progressPct}>{progress}%</Text>
+            </View>
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${progress}%` }]} />
+            </View>
+
+            <View style={styles.projectStats}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.statLabel}>งบประมาณคงเหลือ</Text>
+                <Text style={styles.statValue}>
+                  {budget - spent < 0 ? '-' : ''}฿{Math.abs(budget - spent).toLocaleString()}
+                </Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.statLabel}>วัสดุในคลัง</Text>
+                <Text style={styles.statValue}>{inventory.length} รายการ</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.list}>
+            {ACCOUNTS.map((acc) => {
+              const tone = acc.tone(C);
+              return (
+                <Pressable
+                  key={acc.role}
+                  onPress={() => enterWorkspace(acc)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`เข้าใช้งานในชื่อ ${acc.name} (${acc.title})`}
+                  android_ripple={{ color: C.muted }}
+                  style={({ pressed }) => [
+                    styles.card,
+                    { backgroundColor: C.card, borderColor: C.border },
+                    pressed && styles.cardPressed,
+                  ]}
+                >
+                  <View style={[styles.tile, { backgroundColor: tone.bg }]}>
+                    <Icon name={acc.icon} size={22} color={tone.fg} strokeWidth={1.8} />
+                  </View>
+                  <View style={styles.cardBody}>
+                    <Text style={styles.name}>{acc.name}</Text>
+                    <Text style={styles.role}>{acc.title}</Text>
+                    <Text style={styles.hint} numberOfLines={1}>
+                      {acc.hint}
+                    </Text>
+                  </View>
+                  <View style={[styles.chevron, { backgroundColor: C.raised }]}>
+                    <Icon name="arrowRight" size={15} color={C.sub} strokeWidth={1.8} />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
-        <View style={styles.list}>
-          {ACCOUNTS.map((acc) => (
-            <TouchableOpacity
-              key={acc.role}
-              style={styles.card}
-              activeOpacity={0.8}
-              onPress={() => enterWorkspace(acc)}
-              accessibilityRole="button"
-              accessibilityLabel={`เข้าใช้งานในชื่อ ${acc.name} (${acc.title})`}
-            >
-              <View style={styles.avatar}>
-                <Text style={styles.avatarTxt}>{acc.name[0]}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{acc.name}</Text>
-                <Text style={styles.role}>{acc.title}</Text>
-              </View>
-              <Text style={styles.arrow}>→</Text>
-            </TouchableOpacity>
-          ))}
+        <View style={styles.footer}>
+          <Icon name="shield" size={14} color={C.faint} />
+          <Text style={styles.footerTxt}>เดโมภายในเครื่อง · ข้อมูลตัวอย่างสำหรับทดลองใช้งาน</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -93,69 +140,153 @@ export default function AccountSelectScreen() {
 const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: C.bg },
-    wrap: { flexGrow: 1, padding: 20, justifyContent: 'center' },
-    brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    brandMark: {
-      width: 34,
-      height: 34,
-      borderRadius: C.radius.nav,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.primary,
+    wrap: {
+      flexGrow: 1,
+      paddingHorizontal: 20,
+      paddingTop: 14,
+      paddingBottom: 20,
+      gap: 18,
+      justifyContent: 'space-between',
     },
-    brandMarkTxt: { color: C.onPrimary, fontSize: C.type.h1.size, fontWeight: '700' },
-    brand: {
-      fontSize: C.type.display.size,
-      fontWeight: '700',
-      color: C.ink,
-      letterSpacing: -0.4,
-    },
-    kicker: { fontSize: C.type.caption.size, color: C.sub, marginTop: 1 },
-    themes: {
+    topGroup: { gap: 24 },
+    midGroup: { gap: 16 },
+
+    topBar: {
       flexDirection: 'row',
-      gap: 2,
-      marginTop: 4,
-      marginBottom: 20,
-      padding: 3,
-      borderRadius: C.radius.container,
-      backgroundColor: C.muted,
-      alignSelf: 'flex-start',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
     },
-    themeChip: {
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      borderRadius: C.radius.nav,
+    brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+    brandIcon: { width: 40, height: 40, borderRadius: 11 },
+    brand: {
+      fontSize: 21,
+      fontFamily: FONT_BOLD,
+      letterSpacing: 0.2,
+      color: C.ink,
+      lineHeight: 25,
     },
-    themeChipOn: { backgroundColor: C.card },
-    themeTxt: { fontSize: C.type.label.size, fontWeight: '500', color: C.sub },
-    themeTxtOn: { color: C.ink, fontWeight: '600' },
-    prompt: {
-      fontSize: C.type.label.size,
-      fontWeight: '600',
+    tagline: { fontFamily: FONT_REGULAR,
+      fontSize: 11.5, color: C.sub, marginTop: 1 },
+
+    hero: { gap: 6 },
+    title: {
+      fontSize: 28,
+      fontFamily: FONT_BOLD,
+      letterSpacing: -0.5,
+      color: C.ink,
+      lineHeight: 36,
+    },
+    subtitle: {
+      fontFamily: FONT_REGULAR,
+      fontSize: 13,
+      lineHeight: 20,
       color: C.sub,
-      marginBottom: 8,
+      maxWidth: 330,
     },
-    list: { gap: 8 },
+
+    project: {
+      borderRadius: 16,
+      borderWidth: 1,
+      padding: 15,
+    },
+    projectTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    projectKicker: {
+      fontSize: 10.5,
+      fontFamily: FONT_BOLD,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: C.sub,
+    },
+    projectName: {
+      fontSize: 14,
+      fontFamily: FONT_BOLD,
+      color: C.ink,
+      marginTop: 2,
+    },
+    daysPill: {
+      paddingHorizontal: 9,
+      paddingVertical: 5,
+      borderRadius: 999,
+    },
+    daysTxt: { fontSize: 11, fontFamily: FONT_BOLD },
+    progressHeader: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      justifyContent: 'space-between',
+      marginTop: 12,
+    },
+    progressPct: {
+      fontSize: 12,
+      fontFamily: FONT_BOLD,
+      color: C.ink,
+      fontVariant: ['tabular-nums'],
+    },
+    track: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: C.muted,
+      overflow: 'hidden',
+      marginTop: 6,
+    },
+    fill: { height: '100%', borderRadius: 3, backgroundColor: C.primary },
+    projectStats: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      marginTop: 13,
+      paddingTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: C.border,
+    },
+    statLabel: { fontFamily: FONT_REGULAR,
+      fontSize: 11, color: C.sub },
+    statValue: {
+      fontSize: 15,
+      fontFamily: FONT_BOLD,
+      color: C.ink,
+      marginTop: 2,
+      fontVariant: ['tabular-nums'],
+    },
+    statDivider: { width: 1, height: 30, backgroundColor: C.border },
+
+    list: { gap: 10 },
     card: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: C.card,
-      padding: 12,
-      borderRadius: C.radius.container,
+      gap: 12,
+      padding: 13,
+      borderRadius: 16,
       borderWidth: 1,
-      borderColor: C.border,
-      gap: 10,
+      overflow: 'hidden',
     },
-    avatar: {
-      width: 36,
-      height: 36,
-      borderRadius: C.radius.nav,
+    cardPressed: { opacity: 0.82 },
+    tile: {
+      width: 46,
+      height: 46,
+      borderRadius: 13,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: C.primarySoft,
     },
-    avatarTxt: { color: C.onPrimarySoft, fontSize: C.type.h2.size, fontWeight: '700' },
-    name: { fontSize: C.type.small.size, fontWeight: '600', color: C.ink },
-    role: { fontSize: C.type.caption.size, color: C.sub, marginTop: 1 },
-    arrow: { fontSize: C.type.h1.size, fontWeight: '600', color: C.sub, marginRight: 2 },
+    cardBody: { flex: 1, minWidth: 0 },
+    name: { fontSize: 15.5, fontFamily: FONT_BOLD, color: C.ink, lineHeight: 20 },
+    role: { fontSize: 12.5, fontFamily: FONT_REGULAR, color: C.sub, marginTop: 1 },
+    hint: { fontFamily: FONT_REGULAR,
+      fontSize: 11.5, color: C.faint, marginTop: 4 },
+    chevron: {
+      width: 28,
+      height: 28,
+      borderRadius: 999,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    footer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    footerTxt: { fontFamily: FONT_REGULAR,
+      fontSize: 11, color: C.faint },
   });

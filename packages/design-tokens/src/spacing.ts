@@ -16,10 +16,10 @@ export const radius = {
 } as const;
 
 export const layout = {
-  sidebar: 244,
+  sidebar: 256,
   sidebarCollapsed: 64,
-  topbar: 60,
-  contentMax: 1260,
+  topbar: 64,
+  contentMax: 1480,
   pagePad: 32,
   pagePadMobile: 16,
 } as const;

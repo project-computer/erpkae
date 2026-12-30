@@ -20,8 +20,8 @@ export function ThemeControl({
     <div
       className={
         className
-          ? `inline-flex items-center gap-0.5 rounded-control bg-muted p-0.5 ${className}`
-          : 'inline-flex items-center gap-0.5 rounded-control bg-muted p-0.5'
+          ? `inline-flex items-center gap-0.5 rounded-[10px] border border-line bg-raised p-0.5 ${className}`
+          : 'inline-flex items-center gap-0.5 rounded-[10px] border border-line bg-raised p-0.5'
       }
       role="group"
       aria-label="ธีม"
@@ -34,9 +34,9 @@ export function ThemeControl({
           aria-label={t.label}
           aria-pressed={mode === t.id}
           onClick={() => onChange(t.id)}
-          className="ui-press ui-focus inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgb(0_0_0/0.08)]"
+          className="ui-press ui-focus inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border-0 bg-transparent p-0 text-sub transition-colors duration-[var(--motion-hover)] ease-color hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
         >
-          <Icon name={t.icon} />
+          <Icon name={t.icon} size={16} />
         </button>
       ))}
     </div>

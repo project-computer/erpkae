@@ -9,7 +9,7 @@ export function Meter({ percent, over = false, small = false, label }: Props) {
   const width = Math.min(100, Math.max(0, percent));
   return (
     <div
-      className={`relative overflow-hidden rounded-pill bg-muted ${small ? 'h-[3px]' : 'h-1'}`}
+      className={`relative overflow-hidden rounded-pill bg-muted ${small ? 'h-1.5' : 'h-2'}`}
       role="img"
       aria-label={label}
     >

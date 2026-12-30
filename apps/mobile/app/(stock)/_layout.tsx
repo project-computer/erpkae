@@ -1,12 +1,15 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { WorkspaceTabs } from '../../components/WorkspaceTabs';
+import { WorkspaceTabs, tabIcon } from '../../components/WorkspaceTabs';
 
 export default function StockLayout() {
   return (
-    <WorkspaceTabs title="Stock" account="Niran">
-      <Tabs.Screen name="queue" options={{ title: 'Queue' }} />
-      <Tabs.Screen name="inventory" options={{ title: 'Inventory' }} />
+    <WorkspaceTabs title="คลังสินค้า" account="นิรันดร์ พ. · คลังสินค้า" role="warehouse">
+      <Tabs.Screen name="queue" options={{ title: 'คิวจ่าย', tabBarIcon: tabIcon('inbox') }} />
+      <Tabs.Screen
+        name="inventory"
+        options={{ title: 'คลังวัสดุ', tabBarIcon: tabIcon('box') }}
+      />
     </WorkspaceTabs>
   );
 }

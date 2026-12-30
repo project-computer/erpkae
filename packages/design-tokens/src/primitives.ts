@@ -2,55 +2,44 @@
  * Primitive palette: raw values only. Nothing in an app imports these directly;
  * semantic roles in `semantic.ts` are the contract.
  *
- * The slate ladder is the cool neutral family. Steel blue is the brand and action
- * colour, green confirms stock and success, amber warns, red rejects and sky
- * informs. Status hues are kept distinct from the blue accent so a green check
+ * Warm stone neutrals and near-black ink are the brand and action colours;
+ * green confirms stock and success, amber warns, red rejects and teal-sky
+ * informs. Status hues stay distinct from the ink accent so a green check
  * always reads as "done", never as navigation chrome.
  */
 export const palette = {
   white: '#FFFFFF',
 
-  slate: {
+  stone: {
     0: '#FFFFFF',
-    50: '#F6F8FA',
-    75: '#EDF1F5',
-    100: '#F1F4F7',
-    200: '#E9EEF3',
-    250: '#E2E8EE',
-    300: '#CBD5DF',
-    400: '#A7B4C2',
-    450: '#9BA9B8',
-    480: '#8C9AAA',
-    500: '#7A8898',
-    550: '#64707E',
-    600: '#52606F',
-    700: '#43505E',
-    800: '#28323D',
-    825: '#1E2731',
-    850: '#232C36',
-    875: '#1B232C',
-    900: '#141B22',
-    925: '#111820',
-    950: '#0E141A',
-    975: '#0A0F14',
+    50: '#F7F6F2',
+    75: '#F1EFE9',
+    100: '#EFECE5',
+    200: '#E7E3DA',
+    250: '#E0DCD2',
+    300: '#CFCAC0',
+    400: '#B5AFA3',
+    450: '#9C9589',
+    500: '#8A8478',
+    550: '#6F6A60',
+    600: '#5E594F',
+    700: '#49453D',
+    800: '#302D27',
+    825: '#272420',
+    850: '#22201C',
+    875: '#1D1B18',
+    900: '#191815',
+    925: '#151412',
+    950: '#11100E',
   },
 
-  blue: {
-    50: '#EAF2F9',
-    100: '#D5E5F4',
-    200: '#B4CFE8',
-    300: '#9CC3E3',
-    400: '#7FADDA',
-    500: '#4F86BD',
-    600: '#3E72A5',
-    650: '#356592',
-    675: '#2C567D',
-    700: '#2F5C88',
-    750: '#29507A',
-    800: '#234568',
-    850: '#22486D',
-    900: '#1B2C3D',
-    950: '#132130',
+  ink: {
+    50: '#F5F2EB',
+    100: '#E4E0D6',
+    700: '#1D1B18',
+    750: '#34312B',
+    800: '#0F0E0C',
+    900: '#171614',
   },
 
   green: {

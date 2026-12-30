@@ -69,7 +69,12 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="ภาพรวมโครงการ" context={<ProjectContext />} />
+      <PageHeader
+        title="ภาพรวมโครงการ"
+        icon="overview"
+        sub="สรุปงบประมาณ ความคืบหน้า และรายการที่ต้องดำเนินการของโครงการ"
+        context={<ProjectContext />}
+      />
 
       {projectsError || error ? (
         <ErrorState
@@ -78,7 +83,7 @@ export function DashboardPage() {
           onRetry={() => void (projectsError ? refetchProjects() : refetch())}
         />
       ) : noProjects ? (
-        <section className={`${PANEL} mt-5`} aria-label="ภาพรวมโครงการ">
+        <section className={`${PANEL} mt-6`} aria-label="ภาพรวมโครงการ">
           <div className={PANEL_BODY}>
             <EmptyState title="ยังไม่มีโครงการ" text="รอออฟฟิศสร้างโครงการแรก" />
           </div>
@@ -103,7 +108,7 @@ export function DashboardPage() {
             facts={facts}
           />
 
-          <div className="mt-5 grid grid-cols-2 items-start gap-5 max-lg:grid-cols-1">
+          <div className="mt-6 grid grid-cols-2 gap-5 max-lg:grid-cols-1">
             <section className={PANEL} aria-label="รายการรอดำเนินการ">
               <div className={PANEL_HEAD}>
                 <h2 className={PANEL_TITLE}>รอดำเนินการ</h2>
@@ -174,7 +179,7 @@ export function DashboardPage() {
             </section>
           </div>
 
-          <section className={`${PANEL} mt-5`} aria-label="ใบเบิกล่าสุด">
+          <section className={`${PANEL} mt-6`} aria-label="ใบเบิกล่าสุด">
             <div className={PANEL_HEAD}>
               <h2 className={PANEL_TITLE}>ใบเบิกล่าสุด</h2>
               <span className={PANEL_COUNT}>{num(recentCount)}</span>

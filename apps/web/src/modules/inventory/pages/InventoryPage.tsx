@@ -67,6 +67,8 @@ export function InventoryPage() {
     <>
       <PageHeader
         title="คลังวัสดุ"
+        icon="inventory"
+        sub="ติดตามจำนวนคงเหลือ ราคาต่อหน่วย และมูลค่าสต็อกทั้งหมด"
         actions={
           canPrice || canReceive ? (
             <button type="button" className={btn('primary')} onClick={() => setAddOpen(true)}>

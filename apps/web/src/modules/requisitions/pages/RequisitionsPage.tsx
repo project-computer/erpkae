@@ -149,6 +149,8 @@ export function RequisitionsPage() {
     <>
       <PageHeader
         title="ใบเบิกวัสดุ"
+        icon="requisitions"
+        sub="สร้าง ตรวจสอบ อนุมัติ และจ่ายวัสดุตามคำขอของแต่ละหน่วยงาน"
         context={<ProjectContext />}
         actions={
           canCreateRequisition(role) && project ? (
@@ -178,7 +180,7 @@ export function RequisitionsPage() {
           onRetry={() => void pageQuery.refetch()}
         />
       ) : (
-        <div className="grid grid-cols-[380px_minmax(0,1fr)] items-start gap-5 max-split:grid-cols-1">
+        <div className="grid grid-cols-[minmax(360px,420px)_minmax(0,1fr)] items-start gap-6 max-split:grid-cols-1">
           <RequisitionQueue
             items={page?.items ?? []}
             total={total}

@@ -28,19 +28,29 @@ type Props = {
 export function SummaryBand({ ariaLabel, label, value, meter, facts, sample }: Props) {
   return (
     <section
-      className="flex flex-col gap-4 rounded-hero border border-line bg-surface px-5 py-5 split:flex-row split:items-center split:justify-between split:gap-8 split:px-6"
+      className="relative flex flex-col gap-5 overflow-hidden rounded-[20px] border border-line bg-surface px-6 py-6 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_16px_40px_-28px_rgb(15_23_42/0.25)] split:flex-row split:items-stretch split:justify-between split:gap-10 split:px-8 split:py-7"
       aria-label={ariaLabel}
       data-sample={sample}
     >
-      <div className="min-w-0 split:max-w-[420px] split:flex-1">
-        <p className="text-label font-medium text-sub">{label}</p>
-        <p className={`mt-1 font-mono text-hero tabular-nums ${meter ? 'mb-3.5' : ''}`}>{value}</p>
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-linear-to-r from-action via-action/35 to-transparent"
+        aria-hidden="true"
+      />
+      <div className="min-w-0 split:max-w-[520px] split:flex-1">
+        <p className="text-[11px] font-semibold tracking-[0.08em] text-sub uppercase">{label}</p>
+        <p
+          className={`mt-2.5 font-mono text-[30px] leading-none font-bold tracking-[-0.03em] tabular-nums sm:text-[38px] ${
+            meter ? 'mb-5' : ''
+          }`}
+        >
+          {value}
+        </p>
         {meter && (
           <div>
             {meter.caption && (
-              <div className="mb-1.5 flex items-baseline justify-between gap-3 text-caption text-sub">
+              <div className="mb-2 flex items-baseline justify-between gap-3 text-caption text-sub">
                 <span>{meter.caption}</span>
-                <span className={`${MONO} font-medium text-ink`}>{meter.percent}%</span>
+                <span className={`${MONO} font-semibold text-ink`}>{meter.percent}%</span>
               </div>
             )}
             <Meter percent={meter.percent} over={meter.over} label={meter.label} />
@@ -49,16 +59,18 @@ export function SummaryBand({ ariaLabel, label, value, meter, facts, sample }: P
       </div>
 
       {facts.length > 0 && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-x-6 gap-y-4 border-t border-line pt-4 split:flex split:flex-none split:items-stretch split:gap-0 split:border-t-0 split:border-l split:pt-0 split:pl-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-5 split:flex split:flex-none split:items-center split:gap-0 split:border-t-0 split:border-l split:pt-0 split:pl-10">
           {facts.map((fact) => (
             <div
               key={fact.label}
-              className="flex min-w-0 flex-col gap-0.5 split:min-w-[112px] split:border-l split:border-line split:px-5 split:first:border-l-0 split:first:pl-0 split:last:pr-0"
+              className="flex min-w-0 flex-col gap-1.5 split:min-w-[124px] split:border-l split:border-line split:px-6 split:first:border-l-0 split:first:pl-0 split:last:pr-0"
             >
-              <span className="text-label font-medium text-sub">{fact.label}</span>
+              <span className="text-[11px] font-semibold tracking-[0.06em] text-sub uppercase">
+                {fact.label}
+              </span>
               <span
-                className={`font-mono text-h1 font-semibold whitespace-nowrap tabular-nums ${
-                  fact.tone === 'danger' ? 'text-danger' : ''
+                className={`font-mono text-[20px] leading-none font-semibold whitespace-nowrap tabular-nums ${
+                  fact.tone === 'danger' ? 'text-danger' : 'text-ink'
                 }`}
               >
                 {fact.value}
