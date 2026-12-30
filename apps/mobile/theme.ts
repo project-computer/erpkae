@@ -6,6 +6,10 @@ import { useErpStore } from './store/useErpStore';
 export type ThemeName = 'light' | 'dark';
 export type { ThemeMode };
 
+/** Bundled LINE Seed Sans TH faces (assets/fonts), loaded once in app/_layout.tsx. */
+export const FONT_REGULAR = 'LINESeedSansTH_Rg';
+export const FONT_BOLD = 'LINESeedSansTH_Bd';
+
 /**
  * The native face of the shared semantic tokens. Same roles as the web, with
  * short names that read well in StyleSheet objects.

@@ -22,12 +22,12 @@ export const SK_WIDTH = {
 
 /* ── Buttons ───────────────────────────────────────────────────────────── */
 const BTN_BASE =
-  'ui-press ui-focus inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-control border font-sans text-label font-semibold leading-none disabled:cursor-not-allowed disabled:opacity-50 max-mobile:min-h-11';
+  'ui-press ui-focus inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border font-sans text-[13px] font-semibold leading-none disabled:cursor-not-allowed disabled:opacity-50 max-mobile:min-h-11';
 
 const BTN_SIZE = {
-  sm: 'h-7 px-2.5',
-  md: 'h-8 px-3',
-  lg: 'h-9 px-3.5',
+  sm: 'h-8 px-3',
+  md: 'h-9 px-4',
+  lg: 'h-10 px-5 text-sm',
 } as const;
 
 const BTN_VARIANT = {
@@ -50,17 +50,19 @@ export function btn(variant: BtnVariant, size: BtnSize = 'md') {
 }
 
 /* ── Panels & page frames ───────────────────────────────────────────────── */
-export const PANEL = 'min-w-0 rounded-container border border-line bg-surface';
+export const PANEL =
+  'min-w-0 rounded-[16px] border border-line bg-surface shadow-[0_1px_2px_rgb(15_23_42/0.04),0_12px_32px_-20px_rgb(15_23_42/0.18)]';
 export const PANEL_HEAD =
-  'flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3';
-export const PANEL_TITLE = 'text-h2 font-semibold';
-export const PANEL_COUNT = 'font-mono text-caption text-sub tabular-nums';
-export const PANEL_BODY = 'px-5 py-4';
+  'flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6';
+export const PANEL_TITLE = 'text-[15px] font-bold tracking-[-0.01em] text-ink';
+export const PANEL_COUNT =
+  'inline-flex min-w-6 items-center justify-center rounded-pill border border-line bg-raised px-2 py-0.5 font-mono text-[11px] font-semibold text-sub tabular-nums';
+export const PANEL_BODY = 'px-5 py-5 sm:px-6';
 
 /* ── Status, meter, metadata ────────────────────────────────────────────── */
 export const STATUS =
   'inline-flex items-center gap-[5px] whitespace-nowrap text-caption font-semibold leading-[1.4] text-ink';
-export const STATUS_MARK = 'text-[9px] leading-none';
+export const STATUS_MARK = 'font-mono text-[10px] leading-none';
 export const STATUS_TONE = {
   warm: 'text-warm',
   danger: 'text-danger',

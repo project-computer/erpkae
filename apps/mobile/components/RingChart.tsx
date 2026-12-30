@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { typography } from '@erpkae/design-tokens';
-import { useAppTheme } from '../theme';
+import { FONT_BOLD, useAppTheme } from '../theme';
 
 interface Props {
   pct: number;
@@ -49,18 +49,18 @@ const styles = StyleSheet.create({
   pct: {
     position: 'absolute',
     fontSize: typography.scale.h2.size,
-    fontWeight: '600',
+    fontFamily: FONT_BOLD,
     fontVariant: ['tabular-nums'],
   },
   val: {
     fontSize: typography.scale.caption.size,
-    fontWeight: '600',
+    fontFamily: FONT_BOLD,
     marginTop: 6,
     fontVariant: ['tabular-nums'],
   },
   lbl: {
     fontSize: typography.scale.label.size,
-    fontWeight: '600',
+    fontFamily: FONT_BOLD,
     letterSpacing: 0.2,
     marginTop: 2,
   },

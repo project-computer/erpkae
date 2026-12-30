@@ -1,8 +1,17 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Icon } from '../../components/Icon';
 import { useErpStore } from '../../store/useErpStore';
 import { useShared } from '../../styles';
-import { useAppTheme } from '../../theme';
+import { FONT_REGULAR, FONT_BOLD, useAppTheme } from '../../theme';
 
 export default function StockInventoryScreen() {
   const C = useAppTheme();
@@ -23,7 +32,7 @@ export default function StockInventoryScreen() {
 
   const handleReceive = () => {
     if (!receiveStock(selectedId, Number(qty))) {
-      Alert.alert('Invalid Quantity');
+      Alert.alert('จำนวนไม่ถูกต้อง');
       return;
     }
     setQty('');
@@ -43,15 +52,26 @@ export default function StockInventoryScreen() {
       style={shared.screen}
       contentContainerStyle={shared.content}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
     >
       <View style={shared.card}>
-        <Text style={shared.cardTitle}>Receive Stock</Text>
+        <View style={shared.cardTitleRow}>
+          <View style={shared.cardTitleLeft}>
+            <Icon name="box" size={18} color={C.primary} strokeWidth={1.8} />
+            <Text style={shared.cardTitle}>รับเข้าสต็อก</Text>
+          </View>
+          <View style={shared.countPill}>
+            <Text style={shared.countPillTxt}>{inventory.length} รายการ</Text>
+          </View>
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={shared.chips}>
           {inventory.map((i) => (
             <TouchableOpacity
               key={i.id}
+              activeOpacity={0.8}
               onPress={() => setItemId(i.id)}
               style={[shared.chip, selectedId === i.id && shared.chipOn]}
+              accessibilityRole="button"
               accessibilityState={{ selected: selectedId === i.id }}
             >
               <Text style={[shared.chipTxt, selectedId === i.id && shared.chipTxtOn]}>
@@ -62,61 +82,91 @@ export default function StockInventoryScreen() {
         </ScrollView>
         <TextInput
           style={shared.input}
-          placeholder="Quantity to receive"
+          placeholder="จำนวนที่รับเข้า"
           placeholderTextColor={C.faint}
           keyboardType="numeric"
           value={qty}
           onChangeText={setQty}
         />
-        <TouchableOpacity style={shared.primaryBtn} onPress={handleReceive}>
-          <Text style={shared.primaryBtnTxt}>Receive</Text>
+        <TouchableOpacity style={shared.primaryBtn} activeOpacity={0.85} onPress={handleReceive}>
+          <Icon name="box" size={18} color={C.onPrimary} strokeWidth={1.9} />
+          <Text style={shared.primaryBtnTxt}>รับเข้า</Text>
         </TouchableOpacity>
       </View>
 
       <View style={shared.card}>
-        <Text style={shared.cardTitle}>Add New Material</Text>
+        <View style={shared.cardTitleRow}>
+          <View style={shared.cardTitleLeft}>
+            <Icon name="add" size={19} color={C.primary} strokeWidth={2} />
+            <Text style={shared.cardTitle}>เพิ่มวัสดุใหม่</Text>
+          </View>
+        </View>
         <TextInput
           style={shared.input}
-          placeholder="Material name"
+          placeholder="ชื่อวัสดุ"
           placeholderTextColor={C.faint}
           value={name}
           onChangeText={setName}
         />
         <View style={shared.row}>
           <TextInput
-            style={[shared.input, { flex: 1, marginRight: 6 }]}
-            placeholder="Unit"
+            style={[shared.input, { flex: 1 }]}
+            placeholder="หน่วย"
             placeholderTextColor={C.faint}
             value={unit}
             onChangeText={setUnit}
           />
           <TextInput
             style={[shared.input, { flex: 1 }]}
-            placeholder="Qty"
+            placeholder="จำนวน"
             placeholderTextColor={C.faint}
             keyboardType="numeric"
             value={addStock}
             onChangeText={setAddStock}
           />
         </View>
-        <Text style={[shared.subTxt, { marginBottom: 10 }]}>
-          Office sets the price before this material can be requested.
-        </Text>
-        <TouchableOpacity style={shared.primaryBtn} onPress={handleAdd}>
-          <Text style={shared.primaryBtnTxt}>Add Material</Text>
+        <View style={styles.hintRow}>
+          <Icon name="info" size={14} color={C.sub} strokeWidth={1.8} />
+          <Text style={[styles.hintTxt, { color: C.sub }]}>
+            ออฟฟิศกำหนดราคาก่อน จึงจะขอเบิกวัสดุนี้ได้
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={[shared.softBtn, styles.fullBtn]}
+          activeOpacity={0.8}
+          onPress={handleAdd}
+        >
+          <Icon name="add" size={16} color={C.onPrimarySoft} strokeWidth={2.1} />
+          <Text style={shared.softBtnTxt}>เพิ่มวัสดุ</Text>
         </TouchableOpacity>
       </View>
 
       <View style={shared.card}>
-        <Text style={shared.cardTitle}>Inventory</Text>
+        <View style={shared.cardTitleRow}>
+          <View style={shared.cardTitleLeft}>
+            <Icon name="box" size={18} color={C.primary} strokeWidth={1.8} />
+            <Text style={shared.cardTitle}>คลังวัสดุ</Text>
+          </View>
+          <View style={shared.countPill}>
+            <Text style={shared.countPillTxt}>{inventory.length}</Text>
+          </View>
+        </View>
         {inventory.map((i, idx) => (
           <View
             key={i.id}
             style={[shared.rowItem, idx === inventory.length - 1 && shared.noBorder]}
           >
-            <View style={{ flex: 1, marginRight: 8 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={shared.itemTitle}>{i.name}</Text>
-              {i.price <= 0 && <Text style={shared.subTxt}>Pending price</Text>}
+              {i.price <= 0 ? (
+                <View style={[styles.badge, { backgroundColor: C.warningSoft }]}>
+                  <Text style={[styles.badgeTxt, { color: C.warning }]}>รอกำหนดราคา</Text>
+                </View>
+              ) : (
+                <Text style={shared.subTxt}>
+                  ฿{i.price.toLocaleString()} / {i.unit}
+                </Text>
+              )}
             </View>
             <Text style={shared.stockPill}>
               {i.stock} {i.unit}
@@ -127,3 +177,24 @@ export default function StockInventoryScreen() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  fullBtn: { alignSelf: 'stretch' },
+  hintRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginBottom: 12,
+    marginTop: -2,
+  },
+  hintTxt: { flex: 1, fontFamily: FONT_REGULAR,
+    fontSize: 12, lineHeight: 17 },
+  badge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginTop: 4,
+  },
+  badgeTxt: { fontSize: 10.5, fontFamily: FONT_BOLD },
+});

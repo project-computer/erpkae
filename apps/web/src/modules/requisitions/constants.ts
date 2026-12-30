@@ -10,9 +10,9 @@ export const REQUISITION_FILTERS: { id: RequisitionFilter; label: string }[] = [
   { id: 'closed', label: 'ปิดแล้ว' },
 ];
 
-/** The tab each role opens on: the queue they have to act on, or everything for read-only roles. */
+/** Every role opens on the full list so the detail pane is never blank; tabs narrow to the queue they act on. */
 export const DEFAULT_FILTER: Record<Role, RequisitionFilter> = {
-  admin: 'pending_admin',
+  admin: 'all',
   warehouse: 'pending_warehouse',
   engineer: 'all',
   office: 'all',

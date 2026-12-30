@@ -13,8 +13,10 @@
   "dependencies": {
     "@erpkae/design-tokens": "workspace:*",
     "@expo/metro-runtime": "~59.0.3",
+    "@solar-icons/react-native": "2.8.0",
     "expo": "~59.0.7",
     "expo-constants": "~59.0.1",
+    "expo-font": "~59.0.1",
     "expo-linking": "~59.0.1",
     "expo-router": "~59.0.7",
     "expo-status-bar": "~59.0.0",

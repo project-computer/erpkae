@@ -63,7 +63,7 @@ export function RequisitionDetail({
 
   return (
     <section
-      className={`${PANEL} p-5 ${mobileOpen ? '' : 'max-lg:hidden'}`}
+      className={`${PANEL} p-6 max-lg:p-5 lg:sticky lg:top-[calc(var(--topbar-h)+24px)] lg:min-h-[calc(100dvh-var(--topbar-h)-210px)] ${mobileOpen ? '' : 'max-lg:hidden'}`}
       aria-label="รายละเอียดใบเบิก"
     >
       <button
@@ -83,19 +83,24 @@ export function RequisitionDetail({
         </div>
       ) : active ? (
         <div className="animate-detail" key={active.id}>
-          <header className="mb-4 flex items-start justify-between gap-3">
-            <div>
-              <div className="font-mono text-caption text-sub" title={active.id}>
+          <header className="mb-5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div
+                className="inline-flex items-center rounded-pill border border-line bg-canvas px-2 py-0.5 font-mono text-[11px] text-sub"
+                title={active.id}
+              >
                 #{active.id.replace(/^r_/, '').slice(0, 8).toUpperCase()}
               </div>
-              <h2 className="mt-0.5 text-h1 font-semibold text-balance">{active.itemName}</h2>
+              <h2 className="mt-2 text-[22px] leading-tight font-bold tracking-[-0.02em] text-balance">
+                {active.itemName}
+              </h2>
             </div>
             <StatusPill status={active.status} />
           </header>
 
           <WorkflowSteps status={active.status} />
 
-          <dl className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-3.5 rounded-container border border-line bg-canvas px-4 py-3.5">
+          <dl className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-4 rounded-[12px] border border-line bg-canvas px-4 py-4">
             <div className="min-w-0">
               <dt className="text-caption text-sub">โครงการ</dt>
               <dd className="mt-0.5 text-small [overflow-wrap:anywhere]">
@@ -232,8 +237,17 @@ export function RequisitionDetail({
           </div>
         </div>
       ) : (
-        <div className="flex min-h-[180px] items-center justify-center p-6 text-center text-small text-sub">
-          เลือกใบเบิกจากคิวเพื่อดูรายละเอียด
+        <div className="flex min-h-[340px] flex-col items-center justify-center gap-2 p-8 text-center">
+          <span
+            className="mb-2 grid h-12 w-12 place-items-center rounded-[14px] bg-raised text-sub"
+            aria-hidden="true"
+          >
+            <Icon name="requisitions" size={22} />
+          </span>
+          <p className="text-sm font-semibold text-ink">เลือกใบเบิกจากคิวเพื่อดูรายละเอียด</p>
+          <p className="max-w-[320px] text-caption text-sub text-balance">
+            กดรายการในคิวเพื่อตรวจสอบสถานะ งบประมาณของหมวดงาน และดำเนินการถัดไป
+          </p>
         </div>
       )}
     </section>

@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Icon } from '../../components/Icon';
 import { RingChart } from '../../components/RingChart';
 import { useErpStore } from '../../store/useErpStore';
 import { useShared } from '../../styles';
-import { useAppTheme, type AppTheme } from '../../theme';
+import { FONT_BOLD, useAppTheme, type AppTheme } from '../../theme';
 
 export default function AdminOverviewScreen() {
   const C = useAppTheme();
@@ -34,53 +35,140 @@ export default function AdminOverviewScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.hero}>
-        <Text style={shared.kicker}>REMAINING BUDGET</Text>
-        <Text style={[styles.big, left < 0 && { color: C.danger }]}>
-          ฿{left.toLocaleString()}
-        </Text>
+        <View style={styles.heroTop}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={shared.heroKicker}>งบประมาณคงเหลือ</Text>
+            <Text style={[styles.big, left < 0 && { color: C.danger }]}>
+              {left < 0 ? '-' : ''}฿{Math.abs(left).toLocaleString()}
+            </Text>
+            <Text style={shared.heroMeta}>
+              ใช้ไป ฿{spent.toLocaleString()} จาก ฿{budget.toLocaleString()}
+            </Text>
+          </View>
+          <View style={styles.heroIcon}>
+            <Icon name="wallet" size={22} color={C.primary} strokeWidth={1.8} />
+          </View>
+        </View>
 
         <View style={styles.ringsRow}>
           <RingChart
             pct={usedPct}
             value={`฿${Math.round(spent / 1000)}k / ${(budget / 1000).toFixed(0)}k`}
-            label="BUDGET USED"
+            label="ใช้งบแล้ว"
             color={usedPct > 85 ? C.danger : C.warning}
           />
           <View style={styles.vDivider} />
           <RingChart
             pct={workPct}
-            value={`${daysLeft}d Left`}
-            label="WORK PROGRESS"
+            value={`เหลือ ${daysLeft} วัน`}
+            label="ความคืบหน้างาน"
             color={C.signal}
           />
         </View>
       </View>
 
-      <View style={[shared.card, pending.length > 0 && { borderColor: C.warning }]}>
-        <Text style={shared.cardTitle}>Over-Budget Approvals</Text>
+      <View style={shared.card}>
+        <View style={shared.cardTitleRow}>
+          <View style={shared.cardTitleLeft}>
+            <Icon name="alert" size={18} color={C.warning} strokeWidth={1.8} />
+            <Text style={shared.cardTitle}>รายการรออนุมัติ</Text>
+          </View>
+          <View
+            style={[
+              shared.countPill,
+              pending.length > 0 && { backgroundColor: C.warningSoft, borderColor: C.warningSoft },
+            ]}
+          >
+            <Text
+              style={[
+                shared.countPillTxt,
+                pending.length > 0 && { color: C.warning },
+              ]}
+            >
+              {pending.length}
+            </Text>
+          </View>
+        </View>
         {pending.length === 0 ? (
-          <Text style={shared.empty}>No pending approvals</Text>
+          <View style={shared.emptyWrap}>
+            <Icon name="checkCircle" size={26} color={C.success} strokeWidth={1.6} />
+            <Text style={shared.empty}>ไม่มีรายการรออนุมัติ</Text>
+          </View>
         ) : (
           pending.map((r, idx) => (
             <View
               key={r.id}
               style={[shared.rowItem, idx === pending.length - 1 && shared.noBorder]}
             >
-              <View style={{ flex: 1, marginRight: 8 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={shared.itemTitle}>
                   {r.itemName} · ฿{r.totalCost.toLocaleString()}
                 </Text>
-                <Text style={shared.subTxt}>{r.taskName}</Text>
+                <Text style={shared.subTxt}>
+                  {r.taskName} · {r.qty} {r.unit}
+                </Text>
               </View>
               <TouchableOpacity
                 style={styles.approveBtn}
+                activeOpacity={0.8}
                 onPress={() => approveAdmin(r.id)}
-                accessibilityLabel={`อนุมัติใบเบิก ${r.itemName}`}
+                accessibilityRole="button"
+                accessibilityLabel={`อนุมัติรายการ ${r.itemName}`}
               >
-                <Text style={styles.approveTxt}>Approve</Text>
+                <Icon name="check" size={14} color={C.onPrimary} strokeWidth={2.2} />
+                <Text style={styles.approveTxt}>อนุมัติ</Text>
               </TouchableOpacity>
             </View>
           ))
+        )}
+      </View>
+
+      <View style={shared.card}>
+        <View style={shared.cardTitleRow}>
+          <View style={shared.cardTitleLeft}>
+            <Icon name="chart" size={18} color={C.primary} strokeWidth={1.8} />
+            <Text style={shared.cardTitle}>งบประมาณตามงาน</Text>
+          </View>
+          <View style={shared.countPill}>
+            <Text style={shared.countPillTxt}>{tasks.length} งาน</Text>
+          </View>
+        </View>
+        {tasks.length === 0 ? (
+          <View style={shared.emptyWrap}>
+            <Icon name="chart" size={24} color={C.faint} strokeWidth={1.6} />
+            <Text style={shared.empty}>ยังไม่มีงาน</Text>
+          </View>
+        ) : (
+          tasks.map((t, idx) => {
+            const used = t.budget > 0 ? Math.round((t.actualCost / t.budget) * 100) : 0;
+            return (
+              <View
+                key={t.id}
+                style={[styles.taskRow, idx === tasks.length - 1 && shared.noBorder]}
+              >
+                <View style={styles.taskTop}>
+                  <Text style={shared.itemTitle} numberOfLines={1}>
+                    {t.name}
+                  </Text>
+                  <Text style={[styles.taskPct, used > 85 && { color: C.danger }]}>{used}%</Text>
+                </View>
+                <Text style={shared.subTxt}>
+                  ฿{t.actualCost.toLocaleString()} / ฿{t.budget.toLocaleString()} · เสร็จ {t.progress}%
+                </Text>
+                <View style={shared.track}>
+                  <View
+                    style={[
+                      shared.fill,
+                      {
+                        width: `${Math.min(100, used)}%`,
+                        backgroundColor: used > 85 ? C.danger : C.signal,
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+            );
+          })
         )}
       </View>
     </ScrollView>
@@ -91,33 +179,64 @@ const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
     hero: {
       backgroundColor: C.card,
-      borderRadius: C.radius.hero,
+      borderRadius: 16,
       padding: 16,
       borderWidth: 1,
       borderColor: C.border,
-      marginBottom: 10,
+      marginBottom: 12,
+    },
+    heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    heroIcon: {
+      width: 42,
+      height: 42,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: C.primarySoft,
     },
     big: {
-      fontSize: C.type.hero.size,
-      fontWeight: '700',
+      fontSize: 30,
+      fontFamily: FONT_BOLD,
+      letterSpacing: -0.6,
       color: C.ink,
-      marginTop: 2,
-      marginBottom: 14,
+      marginTop: 4,
       fontVariant: ['tabular-nums'],
     },
     ringsRow: {
       flexDirection: 'row',
       alignItems: 'center',
       paddingTop: 14,
+      marginTop: 14,
       borderTopWidth: 1,
       borderTopColor: C.border,
     },
     vDivider: { width: 1, height: 84, backgroundColor: C.border, marginHorizontal: 10 },
+    taskRow: {
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: C.border,
+    },
+    taskTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    taskPct: {
+      fontSize: 12,
+      fontFamily: FONT_BOLD,
+      color: C.ink,
+      fontVariant: ['tabular-nums'],
+    },
     approveBtn: {
       backgroundColor: C.primary,
+      height: 36,
       paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: C.radius.control,
+      borderRadius: 9,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
     },
-    approveTxt: { fontSize: C.type.label.size, fontWeight: '600', color: C.onPrimary },
+    approveTxt: { fontSize: 12, fontFamily: FONT_BOLD, color: C.onPrimary },
   });

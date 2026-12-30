@@ -5,17 +5,18 @@
 > Add a missing role here and in `packages/design-tokens` in the same change.
 > Do not introduce undocumented interface values.
 
-Updated: 2026-12-29
+Updated: 2026-12-30
 
 ## Direction
 
-- **Concept:** a compact steel-blue operations console for a construction company. White hairline cards on a cool slate canvas, ink-charcoal text, steel blue for action and wayfinding, with green (stock / success), amber (warning) and red (destructive) reserved for status. Modeled on the groundwork back-office visual language (sidebar + topbar breadcrumbs + mobile drawer, 13px base, crisp radii, segmented controls, small-pill status and dashed empty states) in erpkae's own blue palette.
-- **Qualities:** dense but calm, scannable, precise, tool-like.
-- **Themes:** light and dark are equal citizens. `system` follows the OS. The web applies the saved theme before first paint; the mobile app follows `useColorScheme()`.
-- **Avoid:** neon-on-dark, gradients/glow/glass, walls of helper text, marketing hero sections inside the tool, decoration that is not data.
+- **Concept:** a warm ink-and-paper operations console for a construction company. White hairline cards on a warm stone canvas, near-black ink for action and wayfinding, soft stone tints for selected navigation, with green (stock / success), amber (warning) and red (destructive) reserved for status. Gold and rust appear only in brand illustration (`brand/README.md`), never as UI chrome. Layout follows the groundwork-inspired console shape: sidebar + topbar breadcrumbs + mobile drawer, crisp radii, segmented controls, status pills and dashed empty states.
+- **Qualities:** dense but calm, scannable, precise, tool-like, quietly warm.
+- **Themes:** light and dark are equal citizens. `system` follows the OS. The web applies the saved theme before first paint; the mobile app follows `useColorScheme()`. In ink-and-paper the palettes invert: light uses ink solids on paper, dark uses warm off-white solids on near-black.
+- **Avoid:** blue as a brand/action colour, neon-on-dark, gradients/glow/glass, walls of helper text, marketing hero sections inside the tool, decoration that is not data.
 - **Motion:** quick and soft: presses compress and spring back (interaction kit), pane changes fade + 4px slide, 120–260 ms, ease-out. No idle animation.
-- **Signature details:** tabular figures for every number; hairline structure instead of shadows; quiet status marks (● ✓ ✕ !) with typographic tone; segmented filters; one steel-blue action per view and status hues kept distinct from the accent.
-- **Superseded directions:** the Rabt/sage console (2026-12-19) and the deal 3bda5434 site-stores counter (2026-12-19) were replaced at the user's request on 2026-12-29 when the UI moved to the groundwork-inspired blue system.
+- **Signature details:** tabular figures for every number; hairline structure instead of shadows; quiet status marks (● ✓ ✕ !) with typographic tone; segmented filters; one ink action per view and status hues kept distinct from the ink accent.
+- **Brand:** the app icon is the beaver-constructor face (hard hat, ink background, gold/orange/cream) and the full-body beaver constructor is the saved mascot. Sources, previews and concepts live in `brand/`; runtime assets live in `apps/mobile/assets/` and `apps/web/public/`.
+- **Superseded directions:** the Rabt/sage console (2026-12-19) and the deal 3bda5434 site-stores counter (2026-12-19) were replaced on 2026-12-29 by the groundwork-inspired blue system, which was in turn replaced on 2026-12-30 by ink-and-paper at the user's request (no blue primary).
 
 ## Architecture
 
@@ -41,7 +42,7 @@ Rules:
 
 | Platform | File | Naming |
 | --- | --- | --- |
-| shared | `packages/design-tokens/src/{primitives,semantic,themes,typography,spacing,motion}.ts` | `themes.light`, `themes.dark`, `palette.slate[900]`, `palette.blue[700]` |
+| shared | `packages/design-tokens/src/{primitives,semantic,themes,typography,spacing,motion}.ts` | `themes.light`, `themes.dark`, `palette.stone[900]`, `palette.ink[700]` |
 | web | `apps/web/src/styles/tokens.generated.css` (generated) → `apps/web/src/styles/index.css` (`@theme inline`) | `--color-ink`, `--radius-control`, utilities `bg-canvas`, `text-sub` |
 | mobile | `apps/mobile/theme.ts` (`useAppTheme`), `apps/mobile/styles.ts` (`useShared`) | `C.ink`, `C.radius.control`, `C.type.body.size` |
 
@@ -53,10 +54,10 @@ Units: CSS px for space and layout, rem for web type (so reader font-size applie
 
 | Role | Family | Fallback | Weights | Loading | Notes |
 | --- | --- | --- | --- | --- | --- |
-| UI / text | LINE Seed Sans TH | Noto Sans Thai, ui-sans-serif, system-ui, sans-serif | 400, 500 (Rg file); 600, 700 (Bd file) | Self-hosted `@font-face` from `apps/web/public/fonts/` (`font-display: swap`) | Thai + Latin coverage, loopless; OFL 1.1 (see `apps/web/public/fonts/OFL.txt`); no third-party font CDN |
+| UI / text | LINE Seed Sans TH | Noto Sans Thai, ui-sans-serif, system-ui, sans-serif | 400, 500 (Rg file); 600, 700 (Bd file) | Web: self-hosted `@font-face` from `apps/web/public/fonts/` (`font-display: swap`). Mobile: bundled TTFs in `apps/mobile/assets/fonts/`, loaded with `expo-font` `useFonts` | Thai + Latin coverage, loopless; OFL 1.1 (see OFL.txt alongside each copy); no third-party font CDN |
 | Mono / numerals | system mono stack | ui-monospace, Cascadia Mono, SF Mono, Menlo, Consolas, monospace | platform weights | none | tabular figures for money, qty, IDs |
 
-No other families. Never request a weight the family does not ship (only Rg and Bd files exist): synthetic bold is prohibited. React Native uses the platform font until a bundled font is added.
+No other families. Never request a weight the family does not ship (only Rg and Bd files exist): synthetic bold is prohibited. React Native cannot select weights inside one file, so `styles` map font weights ≥600 to `FONT_BOLD` (`LINESeedSansTH_Bd`) and <600 to `FONT_REGULAR` (`LINESeedSansTH_Rg`); the root layout holds a plain themed `View` until both fonts load.
 
 ## Type scale
 
@@ -77,36 +78,36 @@ Page titles use `text-wrap: balance`; paragraphs use `pretty`. Form controls use
 
 ## Color
 
-Primitives live in `primitives.ts`: a cool **slate** neutral ladder, **blue** brand/action, **green** success/positive, **amber** warning, **red** destructive and **sky** information. Components consume **semantic roles only**.
+Primitives live in `primitives.ts`: a warm **stone** neutral ladder, **ink** brand/action, **green** success/positive, **amber** warning, **red** destructive and **sky** information. Components consume **semantic roles only**.
 
-- `primary` is the steel-blue solid action fill; `primaryHover` / `primaryActive` step down for pointer states.
-- `accent` is the soft blue tint used for selected navigation, selected queue rows and hover surfaces; `accentForeground` is the matching text/icon colour on that tint.
-- `signal` is the non-text data mark (meters, progress fills, chart rings): blue in light, a lighter blue in dark so it stays legible against the muted track.
+- `primary` is the ink solid action fill (near-black on light, warm off-white on dark); `primaryHover` / `primaryActive` step for pointer states.
+- `accent` is the soft stone tint used for selected navigation, selected queue rows and hover surfaces; `accentForeground` is the matching ink/off-white text colour on that tint.
+- `signal` is the non-text data mark (meters, progress fills, chart rings): ink in light, warm off-white in dark so it stays legible against the muted track.
 - `positive` is the solid green confirmation fill (issue stock); `success`, `warning`, `destructive`, `info` and their `*Soft` tints carry status text and marks. They stay green/amber/red/sky so a status never reads as navigation chrome.
 
 ### Semantic roles
 
 | Role | Light | Dark | Usage |
 | --- | --- | --- | --- |
-| background | #F6F8FA | #0E141A | App canvas |
-| foreground | #141B22 | #F6F8FA | Main text |
-| surface | #FFFFFF | #141B22 | Panels, cards, sidebar, topbar, dialogs |
-| surfaceRaised | #F1F4F7 | #1B232C | Inputs-adjacent fills, hover rows, elevated surfaces |
-| surfaceMuted | #E9EEF3 | #232C36 | Tracks, segmented-control track, neutral fill, active theme toggle |
-| surfaceElevated | #FFFFFF | #1B232C | Floating surfaces (select popover, toasts) |
-| border | #E2E8EE | #28323D | Hairlines: panels, tables, dividers, sidebar/topbar edges |
-| borderStrong | #7A8898 | #7A8898 | Control borders (inputs, selects), strong separators |
-| rowBorder | #EDF1F5 | #1E2731 | Table row and list item separators |
-| theadBg | #F1F4F7 | #111820 | Table header background |
-| mutedForeground | #52606F | #A7B4C2 | Secondary text, labels |
-| faint | #64707E | #8C9AAA | Placeholders, faint metadata |
-| primary | #2F5C88 | #3E72A5 | Primary button fill, brand mark, active tab |
-| primaryHover | #29507A | #356592 | Primary button hover |
-| primaryActive | #234568 | #2C567D | Primary button pressed |
-| primaryForeground | #FFFFFF | #FFFFFF | Text/icon on primary |
-| accent | #EAF2F9 | #1B2C3D | Soft blue tint: active nav, selected row, ghost hover |
-| accentForeground | #22486D | #B4CFE8 | Text/icon on accent |
-| signal | #2F5C88 | #7FADDA | Meter fills, progress bars, chart rings |
+| background | #F7F6F2 | #11100E | App canvas (warm paper / near-black) |
+| foreground | #1D1B18 | #F5F2EB | Main text |
+| surface | #FFFFFF | #191815 | Panels, cards, sidebar, topbar, dialogs |
+| surfaceRaised | #F1EFE9 | #22201C | Inputs-adjacent fills, hover rows, elevated surfaces |
+| surfaceMuted | #E7E3DA | #272420 | Tracks, segmented-control track, neutral fill, active theme toggle |
+| surfaceElevated | #FFFFFF | #22201C | Floating surfaces (select popover, toasts) |
+| border | #E0DCD2 | #302D27 | Hairlines: panels, tables, dividers, sidebar/topbar edges |
+| borderStrong | #8A8478 | #8A8478 | Control borders (inputs, selects), strong separators |
+| rowBorder | #EFECE5 | #22201C | Table row and list item separators |
+| theadBg | #EFECE5 | #151412 | Table header background |
+| mutedForeground | #5E594F | #B5AFA3 | Secondary text, labels |
+| faint | #6F6A60 | #9C9589 | Placeholders, faint metadata |
+| primary | #1D1B18 | #F5F2EB | Primary button fill, brand mark, active tab |
+| primaryHover | #34312B | #FFFFFF | Primary button hover |
+| primaryActive | #0F0E0C | #E4E0D6 | Primary button pressed |
+| primaryForeground | #FFFFFF | #171614 | Text/icon on primary |
+| accent | #F1EFE9 | #302D27 | Soft stone tint: active nav, selected row, ghost hover |
+| accentForeground | #1D1B18 | #F5F2EB | Text/icon on accent |
+| signal | #1D1B18 | #F5F2EB | Meter fills, progress bars, chart rings |
 | positive | #2E754E | #2E754E | Solid green action fill (issue stock) |
 | positiveForeground | #FFFFFF | #FFFFFF | Text on positive |
 | success | #2E754E | #7FC596 | Issued/complete text and marks |
@@ -117,8 +118,8 @@ Primitives live in `primitives.ts`: a cool **slate** neutral ladder, **blue** br
 | destructiveSoft | #FBEDEC | #301917 | Danger tint / alert background |
 | info | #256677 | #7CC0D0 | Informational text and marks |
 | infoSoft | #E9F4F6 | #12262B | Info tint |
-| focusRing | #2F5C88 | #7FADDA | Keyboard focus ring and field focus border |
-| overlay | rgb(13 20 27 / 0.45) | rgb(0 0 0 / 0.6) | Dialog backdrop and drawer backdrop |
+| focusRing | #1D1B18 | #F5F2EB | Keyboard focus ring and field focus border |
+| overlay | rgb(18 17 15 / 0.45) | rgb(0 0 0 / 0.6) | Dialog backdrop and drawer backdrop |
 
 One hue, one meaning. The blue accent stays on actions, navigation, selection and data marks, never on status text. A soft tint of the action colour never signals success or danger.
 
@@ -364,7 +365,7 @@ Press: compress (≈4px perimeter), bloom from the touch point, spring release. 
 - Numbers: Thai locale grouping with ฿ prefix; negative money reads `-฿3,000`; quantities and day counts keep their unit on a non-breaking space.
 - Loading copy ends with `…`; no `...`.
 - Avoid: page narration, label paraphrases, marketing claims, emoji.
-- The web console is Thai-first. The mobile demo workspace keeps its existing English working labels; accessibility labels stay Thai.
+- Both the web console and the mobile demo workspace are Thai-first, using LINE Seed Sans TH and the same ฿/Thai-locale number formatting; brand strings (`ERPKAE`, `Construction ERP`) and material units such as `12mm` stay Latin. Accessibility labels are Thai on both platforms.
 
 ## Accessibility
 

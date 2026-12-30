@@ -1,12 +1,15 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { WorkspaceTabs } from '../../components/WorkspaceTabs';
+import { WorkspaceTabs, tabIcon } from '../../components/WorkspaceTabs';
 
 export default function SiteLayout() {
   return (
-    <WorkspaceTabs title="Site" account="Somchai">
-      <Tabs.Screen name="request" options={{ title: 'Request' }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
+    <WorkspaceTabs title="หน้างาน" account="สมชาย ก. · นายช่างไซต์" role="engineer">
+      <Tabs.Screen name="request" options={{ title: 'เบิกวัสดุ', tabBarIcon: tabIcon('cart') }} />
+      <Tabs.Screen
+        name="progress"
+        options={{ title: 'ความคืบหน้า', tabBarIcon: tabIcon('progress') }}
+      />
     </WorkspaceTabs>
   );
 }

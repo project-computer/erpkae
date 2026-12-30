@@ -11,8 +11,8 @@ type Props = {
 /** Search field with its icon, for a panel header. */
 export function SearchInput({ value, onChange, label }: Props) {
   return (
-    <div className="relative flex min-w-[110px] flex-[0_1_160px] items-center">
-      <Icon name="search" size={14} className="pointer-events-none absolute left-2 text-sub" />
+    <div className="relative flex min-w-[130px] flex-[0_1_210px] items-center">
+      <Icon name="search" size={15} className="pointer-events-none absolute left-3 text-sub" />
       <input
         className={SEARCH_INPUT}
         type="search"

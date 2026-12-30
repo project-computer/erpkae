@@ -53,7 +53,7 @@ export function BudgetTable({
   const canUpdate = canUpdateProgress(role);
 
   return (
-    <section className={`${PANEL} mt-5`} aria-label="งบประมาณรายหมวดงาน">
+    <section className={`${PANEL} mt-6`} aria-label="งบประมาณรายหมวดงาน">
       <div className={PANEL_HEAD}>
         <h2 className={PANEL_TITLE}>งบประมาณรายหมวดงาน</h2>
         <span className={PANEL_COUNT}>{project?.tasks.length ?? 0}</span>
