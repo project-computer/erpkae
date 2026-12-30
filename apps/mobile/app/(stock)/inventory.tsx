@@ -9,13 +9,14 @@ import {
   View,
 } from 'react-native';
 import { Icon } from '../../components/Icon';
+import { formatTHB, isPositiveInt, sanitizeIntInput } from '../../lib';
 import { useErpStore } from '../../store/useErpStore';
-import { useShared } from '../../styles';
-import { FONT_REGULAR, FONT_BOLD, useAppTheme } from '../../theme';
+import { getShared } from '../../styles';
+import { FONT_REGULAR, useAppTheme } from '../../theme';
 
 export default function StockInventoryScreen() {
   const C = useAppTheme();
-  const shared = useShared();
+  const shared = getShared(C);
   const inventory = useErpStore((s) => s.inventory);
   const receiveStock = useErpStore((s) => s.receiveStock);
   const addItem = useErpStore((s) => s.addItem);
@@ -31,8 +32,17 @@ export default function StockInventoryScreen() {
     : (inventory[0]?.id ?? '');
 
   const handleReceive = () => {
-    if (!receiveStock(selectedId, Number(qty))) {
-      Alert.alert('จำนวนไม่ถูกต้อง');
+    const amount = Number(qty);
+    if (!isPositiveInt(amount)) {
+      Alert.alert('จำนวนไม่ถูกต้อง', 'กรุณากรอกจำนวนเป็นจำนวนเต็มมากกว่า 0');
+      return;
+    }
+    if (!inventory.some((i) => i.id === selectedId)) {
+      Alert.alert('ไม่พบวัสดุที่เลือก');
+      return;
+    }
+    if (!receiveStock(selectedId, amount)) {
+      Alert.alert('รับเข้าสต็อกไม่สำเร็จ');
       return;
     }
     setQty('');
@@ -40,8 +50,17 @@ export default function StockInventoryScreen() {
 
   const handleAdd = () => {
     const stock = Number(addStock);
-    if (!name.trim() || !unit.trim() || !Number.isInteger(stock) || stock <= 0) return;
-    addItem(name.trim(), unit.trim(), stock, 0);
+    const trimmedName = name.trim();
+    const trimmedUnit = unit.trim();
+    if (!trimmedName || !trimmedUnit) {
+      Alert.alert('ข้อมูลไม่ถูกต้อง', 'กรุณากรอกชื่อวัสดุและหน่วย');
+      return;
+    }
+    if (!isPositiveInt(stock)) {
+      Alert.alert('จำนวนไม่ถูกต้อง', 'จำนวนต้องเป็นจำนวนเต็มมากกว่า 0');
+      return;
+    }
+    addItem(trimmedName, trimmedUnit, stock, 0);
     setName('');
     setUnit('');
     setAddStock('');
@@ -86,7 +105,7 @@ export default function StockInventoryScreen() {
           placeholderTextColor={C.faint}
           keyboardType="numeric"
           value={qty}
-          onChangeText={setQty}
+          onChangeText={(text) => setQty(sanitizeIntInput(text))}
         />
         <TouchableOpacity style={shared.primaryBtn} activeOpacity={0.85} onPress={handleReceive}>
           <Icon name="box" size={18} color={C.onPrimary} strokeWidth={1.9} />
@@ -122,7 +141,7 @@ export default function StockInventoryScreen() {
             placeholderTextColor={C.faint}
             keyboardType="numeric"
             value={addStock}
-            onChangeText={setAddStock}
+            onChangeText={(text) => setAddStock(sanitizeIntInput(text))}
           />
         </View>
         <View style={styles.hintRow}>
@@ -159,12 +178,12 @@ export default function StockInventoryScreen() {
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={shared.itemTitle}>{i.name}</Text>
               {i.price <= 0 ? (
-                <View style={[styles.badge, { backgroundColor: C.warningSoft }]}>
-                  <Text style={[styles.badgeTxt, { color: C.warning }]}>รอกำหนดราคา</Text>
+                <View style={[shared.badge, { backgroundColor: C.warningSoft }]}>
+                  <Text style={[shared.badgeTxt, { color: C.warning }]}>รอกำหนดราคา</Text>
                 </View>
               ) : (
                 <Text style={shared.subTxt}>
-                  ฿{i.price.toLocaleString()} / {i.unit}
+                  {formatTHB(i.price)} / {i.unit}
                 </Text>
               )}
             </View>
@@ -187,14 +206,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     marginTop: -2,
   },
-  hintTxt: { flex: 1, fontFamily: FONT_REGULAR,
-    fontSize: 12, lineHeight: 17 },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-    marginTop: 4,
+  hintTxt: {
+    flex: 1,
+    fontFamily: FONT_REGULAR,
+    fontSize: 12,
+    lineHeight: 17,
   },
-  badgeTxt: { fontSize: 10.5, fontFamily: FONT_BOLD },
 });

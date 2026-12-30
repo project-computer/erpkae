@@ -198,4 +198,4 @@ cd android
 - ใช้ `bun:sqlite` ของ Bun โดยตรง ไม่มี dependency ฐานข้อมูลเพิ่ม (zero-dependency data layer)
 - การซ่อนราคาทุน/ต้นทุนบังคับที่ API ตาม role (ดูหัวข้อความปลอดภัยด้านบน)
 - ข้อมูลโครงการ/วัสดุ/ใบเบิกเริ่มต้นเป็นข้อมูลตัวอย่าง
-- วิธี deploy / backup / restore / จัดการบัญชีบน production: [deploy/README.md](deploy/README.md) (Docker image + compose + Litestream → R2 + scripts), [docs/runbook.md](docs/runbook.md) และ [docs/production-plan.md](docs/production-plan.md)
+- วิธี deploy / backup / restore / จัดการบัญชีบน production: [deploy/README.md](deploy/README.md) (Docker image + compose + Litestream → R2 + scripts), [docs/runbook.md](docs/runbook.md), [docs/production-plan.md](docs/production-plan.md) และ [docs/hardening-plan.md](docs/hardening-plan.md) (แผนรับมือ bottleneck ฐานข้อมูล, ความเสี่ยง production และ rollout แบบทีละขั้น)

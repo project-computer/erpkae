@@ -2,31 +2,25 @@ import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 import { RingChart } from '../../components/RingChart';
+import { formatTHB, summarizeBudget } from '../../lib';
 import { useErpStore } from '../../store/useErpStore';
-import { useShared } from '../../styles';
+import { getShared } from '../../styles';
 import { FONT_BOLD, useAppTheme, type AppTheme } from '../../theme';
 
 export default function AdminOverviewScreen() {
   const C = useAppTheme();
-  const shared = useShared();
+  const shared = getShared(C);
   const styles = useMemo(() => makeStyles(C), [C]);
   const tasks = useErpStore((s) => s.tasks);
   const reqs = useErpStore((s) => s.reqs);
   const daysLeft = useErpStore((s) => s.daysLeft);
   const approveAdmin = useErpStore((s) => s.approveAdmin);
 
-  const { budget, spent, left, usedPct, workPct } = useMemo(() => {
-    const b = tasks.reduce((sum, t) => sum + t.budget, 0);
-    const sp = tasks.reduce((sum, t) => sum + t.actualCost, 0);
-    const uPct = b > 0 ? Math.min(100, Math.round((sp / b) * 100)) : 0;
-    const wPct =
-      tasks.length > 0
-        ? Math.round(tasks.reduce((sum, t) => sum + t.progress, 0) / tasks.length)
-        : 0;
-    return { budget: b, spent: sp, left: b - sp, usedPct: uPct, workPct: wPct };
-  }, [tasks]);
-
-  const pending = reqs.filter((r) => r.status === 'pending_admin');
+  const { budget, actual, remaining, usedPct, workPct } = useMemo(
+    () => summarizeBudget(tasks),
+    [tasks]
+  );
+  const pending = useMemo(() => reqs.filter((r) => r.status === 'pending_admin'), [reqs]);
 
   return (
     <ScrollView
@@ -34,18 +28,18 @@ export default function AdminOverviewScreen() {
       contentContainerStyle={shared.content}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.hero}>
-        <View style={styles.heroTop}>
+      <View style={shared.hero}>
+        <View style={shared.heroTop}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={shared.heroKicker}>งบประมาณคงเหลือ</Text>
-            <Text style={[styles.big, left < 0 && { color: C.danger }]}>
-              {left < 0 ? '-' : ''}฿{Math.abs(left).toLocaleString()}
+            <Text style={[shared.heroValue, remaining < 0 && { color: C.danger }]}>
+              {formatTHB(remaining)}
             </Text>
             <Text style={shared.heroMeta}>
-              ใช้ไป ฿{spent.toLocaleString()} จาก ฿{budget.toLocaleString()}
+              ใช้ไป {formatTHB(actual)} จาก {formatTHB(budget)}
             </Text>
           </View>
-          <View style={styles.heroIcon}>
+          <View style={shared.iconTile}>
             <Icon name="wallet" size={22} color={C.primary} strokeWidth={1.8} />
           </View>
         </View>
@@ -53,7 +47,7 @@ export default function AdminOverviewScreen() {
         <View style={styles.ringsRow}>
           <RingChart
             pct={usedPct}
-            value={`฿${Math.round(spent / 1000)}k / ${(budget / 1000).toFixed(0)}k`}
+            value={`฿${Math.round(actual / 1000)}k / ${(budget / 1000).toFixed(0)}k`}
             label="ใช้งบแล้ว"
             color={usedPct > 85 ? C.danger : C.warning}
           />
@@ -102,7 +96,7 @@ export default function AdminOverviewScreen() {
             >
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={shared.itemTitle}>
-                  {r.itemName} · ฿{r.totalCost.toLocaleString()}
+                  {r.itemName} · {formatTHB(r.totalCost)}
                 </Text>
                 <Text style={shared.subTxt}>
                   {r.taskName} · {r.qty} {r.unit}
@@ -153,7 +147,7 @@ export default function AdminOverviewScreen() {
                   <Text style={[styles.taskPct, used > 85 && { color: C.danger }]}>{used}%</Text>
                 </View>
                 <Text style={shared.subTxt}>
-                  ฿{t.actualCost.toLocaleString()} / ฿{t.budget.toLocaleString()} · เสร็จ {t.progress}%
+                  {formatTHB(t.actualCost)} / {formatTHB(t.budget)} · เสร็จ {t.progress}%
                 </Text>
                 <View style={shared.track}>
                   <View
@@ -177,31 +171,6 @@ export default function AdminOverviewScreen() {
 
 const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
-    hero: {
-      backgroundColor: C.card,
-      borderRadius: 16,
-      padding: 16,
-      borderWidth: 1,
-      borderColor: C.border,
-      marginBottom: 12,
-    },
-    heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-    heroIcon: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.primarySoft,
-    },
-    big: {
-      fontSize: 30,
-      fontFamily: FONT_BOLD,
-      letterSpacing: -0.6,
-      color: C.ink,
-      marginTop: 4,
-      fontVariant: ['tabular-nums'],
-    },
     ringsRow: {
       flexDirection: 'row',
       alignItems: 'center',

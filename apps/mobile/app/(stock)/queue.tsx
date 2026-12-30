@@ -1,19 +1,27 @@
 import React, { useMemo } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Icon } from '../../components/Icon';
+import { formatTHB } from '../../lib';
 import { useErpStore } from '../../store/useErpStore';
-import { useShared } from '../../styles';
+import { getShared } from '../../styles';
 import { FONT_REGULAR, FONT_BOLD, useAppTheme, type AppTheme } from '../../theme';
 
 export default function WarehouseQueueScreen() {
   const C = useAppTheme();
-  const shared = useShared();
+  const shared = getShared(C);
   const styles = useMemo(() => makeStyles(C), [C]);
   const reqs = useErpStore((s) => s.reqs);
   const inventory = useErpStore((s) => s.inventory);
   const issueStock = useErpStore((s) => s.issueStock);
-  const pending = reqs.filter((r) => r.status === 'pending_warehouse');
-  const stockValue = inventory.reduce((sum, i) => sum + i.stock * i.price, 0);
+
+  const { pending, stockValue } = useMemo(() => {
+    let value = 0;
+    for (const item of inventory) value += item.stock * item.price;
+    return {
+      pending: reqs.filter((r) => r.status === 'pending_warehouse'),
+      stockValue: value,
+    };
+  }, [reqs, inventory]);
 
   return (
     <ScrollView
@@ -62,7 +70,7 @@ export default function WarehouseQueueScreen() {
                   {r.itemName} · {r.qty} {r.unit}
                 </Text>
                 <Text style={shared.subTxt}>
-                  {r.taskName} · ฿{r.totalCost.toLocaleString()}
+                  {r.taskName} · {formatTHB(r.totalCost)}
                 </Text>
               </View>
               <TouchableOpacity
@@ -106,7 +114,7 @@ export default function WarehouseQueueScreen() {
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={shared.itemTitle}>{i.name}</Text>
                 <Text style={shared.subTxt}>
-                  ฿{i.price.toLocaleString()} / {i.unit}
+                  {formatTHB(i.price)} / {i.unit}
                 </Text>
               </View>
               <Text style={shared.stockPill}>
@@ -117,7 +125,7 @@ export default function WarehouseQueueScreen() {
         )}
         <View style={styles.valueRow}>
           <Text style={styles.valueLabel}>มูลค่าสต็อกคงเหลือ</Text>
-          <Text style={styles.valueAmount}>฿{stockValue.toLocaleString()}</Text>
+          <Text style={styles.valueAmount}>{formatTHB(stockValue)}</Text>
         </View>
       </View>
     </ScrollView>

@@ -88,7 +88,7 @@ deactivate their own account.
   `003_money_satang.sql`, which multiplied every amount by 100 and renamed the columns).
 - Take a verified backup before any migration that rewrites data.
 
-Current chain: `001_baseline` → `002_list_indexes_actors` → `003_money_satang`.
+Current chain: `001_baseline` → `002_list_indexes_actors` → `003_money_satang` → `004_requisition_query_indexes`.
 
 Money is integer **satang** (1 baht = 100 satang) everywhere in the database and the API. API fields
 carry the unit in their name (`budgetSatang`, `unitPriceSatang`, `snapshotPriceSatang`,
@@ -102,7 +102,7 @@ converts to baht only in inputs and display.
 | Layer | How | Frequency / retention |
 | --- | --- | --- |
 | Continuous replica | Litestream inside the `api` container → private bucket `s3://$LITESTREAM_BUCKET/$LITESTREAM_PATH` (`type: s3`, path-style, R2 endpoint) | Sync ~1 s; snapshots every 24 h, snapshot retention 30 days (`apps/api/litestream.yml`) |
-| Daily archive | `erpkae-backup.timer` (02:15 UTC) → `deploy/scripts/daily-backup.sh` → `apps/api/scripts/daily-backup.ts` | Local: 7 daily + 12 monthly in `/data/backups`; uploaded to `s3://$LITESTREAM_BUCKET/$BACKUP_PREFIX/` as `erpkae-YYYYMMDD-HHMMSS.db` + `.sha256` (R2 retention via bucket lifecycle rule, if configured) |
+| Daily archive | `erpkae-backup.timer` (19:15 UTC = 02:15 Bangkok) → `deploy/scripts/daily-backup.sh` → `apps/api/scripts/daily-backup.ts` | Local: 7 daily + 12 monthly in `/data/backups`; uploaded to `s3://$LITESTREAM_BUCKET/$BACKUP_PREFIX/` as `erpkae-YYYYMMDD-HHMMSS.db` + `.sha256` (R2 retention via bucket lifecycle rule, if configured) |
 | Replica restore check | Same daily job restores the Litestream replica into a temporary file and verifies it | Every daily run |
 | Monitoring | Litestream pings `LITESTREAM_HEARTBEAT_URL` every 5 minutes (when set); the daily job pings `BACKUP_PING_URL` on success and `BACKUP_PING_URL/fail` on failure | Continuous / daily |
 

@@ -16,7 +16,6 @@ export {
   useRequisitions,
   useRejectRequisition,
 } from './hooks/useRequisitions';
-export { RequisitionsPage } from './pages/RequisitionsPage';
 export {
   canCreateRequisition,
   canIssueRequisition,

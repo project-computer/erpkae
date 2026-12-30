@@ -4,6 +4,11 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'brand/**'
+      - '**/*.md'
+      - '.agents/**'
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -16,6 +21,7 @@ jobs:
   api:
     name: API · typecheck + tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,8 +42,9 @@ jobs:
       - run: pnpm --filter @erpkae/api test
 
   web:
-    name: Web · design check, typecheck + build
+    name: Web + mobile · design, lint, typecheck + build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,12 +58,14 @@ jobs:
       - run: pnpm design:check
       - run: pnpm run lint
       - run: pnpm run knip
-      - run: pnpm typecheck
+      # web build runs tsc once for web; mobile is typechecked here, API in its own job.
+      - run: pnpm --filter @erpkae/mobile typecheck
       - run: pnpm --filter @erpkae/web build
 
   image:
     name: API image · docker build (no push)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

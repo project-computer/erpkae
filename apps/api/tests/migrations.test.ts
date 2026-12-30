@@ -45,7 +45,12 @@ const names = (database: Database, type: string) =>
 describe('migrations', () => {
   test('a new database runs every migration once and gets the full schema', () => {
     // The test database was created through the same code path as a fresh deployment.
-    expect(migrations.applied).toEqual(['001_baseline', '002_list_indexes_actors', '003_money_satang']);
+    expect(migrations.applied).toEqual([
+      '001_baseline',
+      '002_list_indexes_actors',
+      '003_money_satang',
+      '004_requisition_query_indexes',
+    ]);
 
     expect(names(db, 'table')).toEqual(
       expect.arrayContaining([
@@ -64,6 +69,8 @@ describe('migrations', () => {
       expect.arrayContaining([
         'idx_req_created',
         'idx_req_status_created',
+        'idx_req_project_created',
+        'idx_req_task_status',
         'idx_sessions_expires',
         'idx_audit_entity',
       ])
@@ -105,7 +112,12 @@ describe('migrations', () => {
     legacy.close();
 
     const upgraded = new Database(path);
-    expect(migrate(upgraded).applied).toEqual(['001_baseline', '002_list_indexes_actors', '003_money_satang']);
+    expect(migrate(upgraded).applied).toEqual([
+      '001_baseline',
+      '002_list_indexes_actors',
+      '003_money_satang',
+      '004_requisition_query_indexes',
+    ]);
 
     // Existing rows survive; their new columns start out empty.
     expect(upgraded.query('SELECT qty, status FROM requisitions WHERE id = ?').get('r1')).toEqual({
@@ -153,7 +165,7 @@ describe('migrations', () => {
   test('a failing migration is rolled back and not recorded', () => {
     const dir = tempDir();
     for (const file of migrationFiles()) copyFileSync(join(MIGRATIONS_DIR, file), join(dir, file));
-    writeFileSync(join(dir, '004_broken.sql'), 'CREATE TABLE half (id INTEGER PRIMARY KEY);\nTHIS IS NOT SQL;\n');
+    writeFileSync(join(dir, '005_broken.sql'), 'CREATE TABLE half (id INTEGER PRIMARY KEY);\nTHIS IS NOT SQL;\n');
 
     const path = join(dir, 'scratch.db');
     const scratch = new Database(path);
@@ -162,7 +174,7 @@ describe('migrations', () => {
     expect(names(scratch, 'table')).not.toContain('half');
     expect(
       (scratch.query('SELECT COUNT(*) AS count FROM schema_migrations').get() as { count: number }).count
-    ).toBe(3);
+    ).toBe(4);
     scratch.close();
   });
 });

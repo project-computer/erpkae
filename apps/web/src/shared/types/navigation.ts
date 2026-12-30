@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, LazyExoticComponent } from 'react';
 import type { IconName } from '@/shared/components/ui/Icon';
 
 /** A page owned by a feature module and mounted by the app router. */
@@ -10,7 +10,7 @@ export interface AppRoute<TRole extends string = string> {
   navShortLabel: string;
   icon: IconName;
   roles: readonly TRole[];
-  component: ComponentType;
+  component: ComponentType | LazyExoticComponent<ComponentType>;
 }
 
 /** The subset of a route the application shell needs to draw navigation. */

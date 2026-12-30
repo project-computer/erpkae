@@ -270,7 +270,8 @@ export function Select({
         aria-labelledby={labelledBy}
         aria-label={labelledBy ? undefined : ariaLabel}
       >
-        {options.length === 0 ? (
+        {open &&
+          (options.length === 0 ? (
           <div className={SELECT_EMPTY}>ไม่มีตัวเลือก</div>
         ) : (
           options.map((option, index) => {
@@ -293,8 +294,7 @@ export function Select({
                 {isSelected && <Icon name="check" size={14} className="text-action" />}
               </div>
             );
-          })
-        )}
+          })))}
       </div>
     </>
   );

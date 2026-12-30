@@ -11,7 +11,6 @@ export {
   useReceiveInventory,
   useSetInventoryPrice,
 } from './hooks/useInventory';
-export { InventoryPage } from './pages/InventoryPage';
 export { canManagePrices, canReceiveStock, INVENTORY_ROLES } from './permissions';
 export { inventoryRoutes } from './routes';
 export type { AddInventoryInput, InventoryItem } from './types';

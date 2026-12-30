@@ -1,7 +1,10 @@
+import { lazy } from 'react';
 import type { Role } from '@/modules/auth';
 import type { AppRoute } from '@/shared/types/navigation';
-import { UsersPage } from './pages/UsersPage';
+
 import { USERS_ROLES } from './permissions';
+
+const UsersPage = lazy(() => import('./pages/UsersPage').then((module) => ({ default: module.UsersPage })));
 
 export const usersRoutes: AppRoute<Role>[] = [
   {

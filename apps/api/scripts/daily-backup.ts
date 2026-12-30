@@ -133,19 +133,26 @@ async function main(): Promise<void> {
   const backupPath = runBackup(outDir);
   console.log(JSON.stringify({ step: 'local-backup', ok: true, file: backupPath }));
 
-  const uploaded = await uploadArchive(client, prefix, backupPath);
-  console.log(JSON.stringify({ step: 'upload', ok: true, bucket, uploaded }));
+  // Upload and replica verification are independent: a broken upload must not hide a broken
+  // replica, and vice versa. Both always run; any failure fails the run and alerts the monitor.
+  const failures: string[] = [];
+  const step = async (name: string, run: () => Promise<Record<string, unknown>> | Record<string, unknown>) => {
+    try {
+      console.log(JSON.stringify({ step: name, ok: true, ...(await run()) }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      failures.push(`${name}: ${message}`);
+      console.error(JSON.stringify({ step: name, ok: false, error: message }));
+    }
+  };
 
-  const replica = verifyReplica();
-  console.log(
-    JSON.stringify({
-      step: 'replica-verify',
-      ok: true,
-      migrations: replica.migrations,
-      counts: replica.counts,
-    })
-  );
+  await step('upload', async () => ({ bucket, uploaded: await uploadArchive(client, prefix, backupPath) }));
+  await step('replica-verify', () => {
+    const replica = verifyReplica();
+    return { migrations: replica.migrations, counts: replica.counts };
+  });
 
+  if (failures.length > 0) throw new Error(failures.join('; '));
   await ping('');
   console.log(JSON.stringify({ step: 'done', ok: true, file: backupPath }));
 }

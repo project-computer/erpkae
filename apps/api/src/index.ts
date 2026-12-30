@@ -9,12 +9,28 @@ const app = createApp().listen({
 
 console.log(`ERP API running at http://${app.server?.hostname}:${app.server?.port}`);
 
-// Stop cleanly on SIGTERM/SIGINT (deploy, docker stop): finish requests, checkpoint the WAL, exit 0.
-// Without handlers a PID 1 process ignores SIGTERM and is killed after the stop timeout instead.
-const shutdown = () => {
-  app.stop();
-  db.close();
-  process.exit(0);
+// Stop cleanly on SIGTERM/SIGINT (deploy, docker stop): stop accepting connections, let in-flight
+// requests finish, fold the WAL back into the database file, then exit 0. A second signal or a
+// shutdown that hangs force-exits so the supervisor can restart the container.
+let shuttingDown = false;
+const shutdown = async (signal: string) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[api] ${signal} received, shutting down`);
+  const force = setTimeout(() => {
+    console.error('[api] shutdown timed out, exiting');
+    process.exit(1);
+  }, 10_000);
+  try {
+    await app.stop();
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+    db.close();
+    clearTimeout(force);
+    process.exit(0);
+  } catch (error) {
+    console.error('[api] shutdown failed', error);
+    process.exit(1);
+  }
 };
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));

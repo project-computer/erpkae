@@ -1,7 +1,10 @@
+import { lazy } from 'react';
 import type { Role } from '@/modules/auth';
 import type { AppRoute } from '@/shared/types/navigation';
-import { DashboardPage } from './pages/DashboardPage';
+
 import { DASHBOARD_ROLES } from './permissions';
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })));
 
 export const dashboardRoutes: AppRoute<Role>[] = [
   {

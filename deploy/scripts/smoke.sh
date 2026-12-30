@@ -9,6 +9,7 @@
 #   SMOKE_ORIGIN                     optional Origin header for sign-in/sign-out, e.g.
 #                                    https://app.example.com, to exercise the WEB_ORIGIN allowlist.
 #   SMOKE_ALLOW_DEMO=1               permit `"demo":true` from /health (staging/demo only).
+#   EXPECTED_COMMIT                  optional full git SHA; /health.commit must match it.
 #
 # Checks: /health is ok and not a demo database, security headers are present, /api/auth/me is 401
 # without a session, /api/* responses are no-store, the cookie session works, the optional web
@@ -63,6 +64,9 @@ code=$(fetch "$api/health") || fail "GET $api/health did not respond"
 body_matches '"ok"[[:space:]]*:[[:space:]]*true' "/health did not report ok:true (body: $(cat "$body"))"
 if has_body '"demo"[[:space:]]*:[[:space:]]*true'; then
   [ "${SMOKE_ALLOW_DEMO:-}" = "1" ] || fail "/health reports demo:true: this is a demo database (set SMOKE_ALLOW_DEMO=1 only outside production)"
+fi
+if [ -n "${EXPECTED_COMMIT:-}" ]; then
+  body_matches "\"commit\"[[:space:]]*:[[:space:]]*\"${EXPECTED_COMMIT}\"" "/health commit does not match expected ${EXPECTED_COMMIT} (body: $(cat "$body"))"
 fi
 pass "GET /health -> 200 ok (demo not enabled)"
 

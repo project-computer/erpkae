@@ -4,7 +4,7 @@ import { WorkspaceTabs, tabIcon } from '../../components/WorkspaceTabs';
 
 export default function SiteLayout() {
   return (
-    <WorkspaceTabs title="หน้างาน" account="สมชาย ก. · นายช่างไซต์" role="engineer">
+    <WorkspaceTabs title="หน้างาน" role="engineer">
       <Tabs.Screen name="request" options={{ title: 'เบิกวัสดุ', tabBarIcon: tabIcon('cart') }} />
       <Tabs.Screen
         name="progress"

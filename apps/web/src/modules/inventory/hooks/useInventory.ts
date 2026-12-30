@@ -21,7 +21,11 @@ export function useReceiveInventory() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, qty }: { id: string; qty: number }) => inventoryApi.receive(id, qty),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: inventoryKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: inventoryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ['requisitions'] }),
+      ]),
   });
 }
 
@@ -30,6 +34,11 @@ export function useSetInventoryPrice() {
   return useMutation({
     mutationFn: ({ id, unitPriceSatang }: { id: string; unitPriceSatang: number }) =>
       inventoryApi.setPrice(id, unitPriceSatang),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: inventoryKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: inventoryKeys.all }),
+        // Requisition rows embed itemStock/itemUnitPriceSatang, so refresh them together.
+        queryClient.invalidateQueries({ queryKey: ['requisitions'] }),
+      ]),
   });
 }

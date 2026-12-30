@@ -4,7 +4,7 @@ import { WorkspaceTabs, tabIcon } from '../../components/WorkspaceTabs';
 
 export default function OfficeLayout() {
   return (
-    <WorkspaceTabs title="ออฟฟิศ" account="พลอย ศ. · ออฟฟิศ & BOQ" role="office">
+    <WorkspaceTabs title="ออฟฟิศ" role="office">
       <Tabs.Screen
         name="scope"
         options={{ title: 'ขอบเขตงาน', tabBarIcon: tabIcon('clipboard') }}

@@ -10,7 +10,7 @@ import {
   INPUT,
   PREVIEW_WARN,
 } from '@/shared/components/form/styles';
-import { Dialog } from '@/shared/components/ui/Dialog';
+import { Dialog, useDialogLock } from '@/shared/components/ui/Dialog';
 import { Select } from '@/shared/components/ui/Select';
 import {
   MODAL_ACTIONS,
@@ -20,7 +20,7 @@ import {
   MONO,
   btn,
 } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { qtyText } from '@/shared/utils/format';
 import { useCreateRequisition } from '../hooks/useRequisitions';
@@ -74,7 +74,8 @@ function CreateRequisitionForm({
   const taskLabelId = useId();
   const itemLabelId = useId();
   const createRequisition = useCreateRequisition();
-  const { notify } = useToast();
+  useDialogLock(createRequisition.isPending);
+  const notify = useNotify();
 
   // The stock list can arrive after the form opens: fall back to the first material once it does.
   useEffect(() => {

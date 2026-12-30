@@ -2,12 +2,25 @@
  * Money crosses the API and is stored as integer satang (1 baht = 100 satang). Only display and
  * form inputs convert. Whole amounts print without decimals: ฿3,000 / ฿152.50 / -฿3,000.
  */
+const NUMBER = new Intl.NumberFormat('en-US');
+const TIME_FORMAT = new Intl.DateTimeFormat('th-TH', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const DATE_FORMAT = new Intl.DateTimeFormat('th-TH', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
 export const money = (satang: number) => {
   const abs = Math.abs(Math.round(satang));
   const baht = Math.floor(abs / 100);
   const rest = abs % 100;
   const fraction = rest === 0 ? '' : `.${String(rest).padStart(2, '0')}`;
-  return `${satang < 0 ? '-' : ''}฿${baht.toLocaleString('en-US')}${fraction}`;
+  return `${satang < 0 ? '-' : ''}฿${NUMBER.format(baht)}${fraction}`;
 };
 
 export const moneyOrDash = (satang: number | null | undefined) =>
@@ -28,7 +41,7 @@ export const satangToBahtInput = (satang: number) => {
   return rest === 0 ? String(baht) : `${baht}.${String(rest).padStart(2, '0')}`;
 };
 
-export const num = (n: number) => n.toLocaleString('en-US');
+export const num = (n: number) => NUMBER.format(n);
 
 export const qtyText = (q: number, unit: string) => `${num(q)}\u00A0${unit}`;
 
@@ -36,17 +49,13 @@ export const daysText = (n?: number) => `เหลือ ${n ?? '–'} วัน
 
 export const timeText = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(d.getTime()) ? iso : TIME_FORMAT.format(d);
 };
 
 /** Day, month and year only, for "created at" columns where the time adds nothing. */
 export const dateText = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? iso : DATE_FORMAT.format(d);
 };
 
 export const percent = (part: number, whole: number) =>

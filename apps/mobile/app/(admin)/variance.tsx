@@ -1,19 +1,22 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../../components/Icon';
+import { formatTHB, summarizeBudget } from '../../lib';
 import { useErpStore } from '../../store/useErpStore';
-import { useShared } from '../../styles';
+import { getShared } from '../../styles';
 import { FONT_REGULAR, FONT_BOLD, useAppTheme, type AppTheme } from '../../theme';
 
 export default function AdminVarianceScreen() {
   const C = useAppTheme();
-  const shared = useShared();
+  const shared = getShared(C);
   const styles = useMemo(() => makeStyles(C), [C]);
   const tasks = useErpStore((s) => s.tasks);
-  const totalBudget = tasks.reduce((s, t) => s + t.budget, 0);
-  const totalActual = tasks.reduce((s, t) => s + t.actualCost, 0);
-  const usedPct = totalBudget > 0 ? Math.round((totalActual / totalBudget) * 100) : 0;
-  const net = totalBudget - totalActual;
+  const {
+    budget: totalBudget,
+    actual: totalActual,
+    remaining: net,
+    usedPct,
+  } = useMemo(() => summarizeBudget(tasks), [tasks]);
 
   return (
     <ScrollView
@@ -21,30 +24,30 @@ export default function AdminVarianceScreen() {
       contentContainerStyle={shared.content}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.summary}>
-        <View style={styles.summaryTop}>
+      <View style={shared.hero}>
+        <View style={shared.heroTop}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={shared.heroKicker}>ส่วนต่างสุทธิ</Text>
-            <Text style={[styles.summaryValue, net < 0 && { color: C.danger }]}>
-              {net < 0 ? '-' : ''}฿{Math.abs(net).toLocaleString()}
+            <Text style={[shared.heroValue, net < 0 && { color: C.danger }]}>
+              {formatTHB(net)}
             </Text>
             <Text style={shared.heroMeta}>
               {tasks.length} งาน · ใช้งบแล้ว {usedPct}%
             </Text>
           </View>
-          <View style={styles.summaryIcon}>
+          <View style={shared.iconTile}>
             <Icon name="chart" size={22} color={C.primary} strokeWidth={1.8} />
           </View>
         </View>
         <View style={styles.statsRow}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.statLabel}>งบประมาณรวม</Text>
-            <Text style={styles.statValue}>฿{totalBudget.toLocaleString()}</Text>
+            <Text style={styles.statValue}>{formatTHB(totalBudget)}</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.statLabel}>ใช้จ่ายจริง</Text>
-            <Text style={styles.statValue}>฿{totalActual.toLocaleString()}</Text>
+            <Text style={styles.statValue}>{formatTHB(totalActual)}</Text>
           </View>
         </View>
       </View>
@@ -69,7 +72,7 @@ export default function AdminVarianceScreen() {
             style={[
               shared.fill,
               {
-                width: `${Math.min(100, usedPct)}%`,
+                width: `${usedPct}%`,
                 backgroundColor: usedPct > 85 ? C.danger : C.signal,
               },
             ]}
@@ -119,7 +122,7 @@ export default function AdminVarianceScreen() {
                       { color: diff < 0 ? C.danger : C.success },
                     ]}
                   >
-                    {diff < 0 ? '-' : ''}฿{Math.abs(diff).toLocaleString()}
+                    {formatTHB(diff)}
                   </Text>
                 </View>
               );
@@ -129,11 +132,11 @@ export default function AdminVarianceScreen() {
               <View>
                 <Text style={styles.totalLabel}>ส่วนต่างสุทธิ</Text>
                 <Text style={shared.subTxt}>
-                  งบ ฿{totalBudget.toLocaleString()} · ใช้จริง ฿{totalActual.toLocaleString()}
+                  งบ {formatTHB(totalBudget)} · ใช้จริง {formatTHB(totalActual)}
                 </Text>
               </View>
               <Text style={[styles.totalVal, { color: net < 0 ? C.danger : C.success }]}>
-                {net < 0 ? '-' : ''}฿{Math.abs(net).toLocaleString()}
+                {formatTHB(net)}
               </Text>
             </View>
           </>
@@ -145,31 +148,6 @@ export default function AdminVarianceScreen() {
 
 const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
-    summary: {
-      backgroundColor: C.card,
-      borderRadius: 16,
-      padding: 16,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: C.border,
-    },
-    summaryTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-    summaryIcon: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.primarySoft,
-    },
-    summaryValue: {
-      fontSize: 30,
-      fontFamily: FONT_BOLD,
-      letterSpacing: -0.6,
-      color: C.ink,
-      marginTop: 4,
-      fontVariant: ['tabular-nums'],
-    },
     statsRow: {
       flexDirection: 'row',
       alignItems: 'center',

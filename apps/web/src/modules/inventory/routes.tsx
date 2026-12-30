@@ -1,7 +1,10 @@
+import { lazy } from 'react';
 import type { Role } from '@/modules/auth';
 import type { AppRoute } from '@/shared/types/navigation';
-import { InventoryPage } from './pages/InventoryPage';
+
 import { INVENTORY_ROLES } from './permissions';
+
+const InventoryPage = lazy(() => import('./pages/InventoryPage').then((module) => ({ default: module.InventoryPage })));
 
 export const inventoryRoutes: AppRoute<Role>[] = [
   {

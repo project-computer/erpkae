@@ -21,7 +21,7 @@ name: Backup verify
 # Manual only until the repository R2 variables/secrets are configured and backups are running.
 # Re-enable the weekly schedule by uncommenting:
 #   schedule:
-#     - cron: '30 3 * * 1' # Mondays 03:30 UTC, after the 02:15 UTC daily backup
+#     - cron: '30 3 * * 1' # Mondays 03:30 UTC, after the 19:15 UTC daily backup
 on:
   workflow_dispatch:
 

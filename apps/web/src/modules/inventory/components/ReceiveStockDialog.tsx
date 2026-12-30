@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { FIELD, FIELD_LABEL, FIELD_QTY, FORM_GRID, FORM_PREVIEW, INPUT, PREVIEW_WARN } from '@/shared/components/form/styles';
-import { Dialog } from '@/shared/components/ui/Dialog';
+import { Dialog, useDialogLock } from '@/shared/components/ui/Dialog';
 import {
   MODAL_ACTIONS,
   MODAL_CARD_FORM,
@@ -10,7 +10,7 @@ import {
   MONO,
   btn,
 } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { qtyText } from '@/shared/utils/format';
 import { useReceiveInventory } from '../hooks/useInventory';
@@ -44,7 +44,8 @@ function ReceiveStockForm({
   const [qty, setQty] = useState('');
   const [error, setError] = useState<string | null>(null);
   const receive = useReceiveInventory();
-  const { notify } = useToast();
+  useDialogLock(receive.isPending);
+  const notify = useNotify();
 
   const qtyNum = Number(qty);
   const invalid = !Number.isInteger(qtyNum) || qtyNum <= 0;

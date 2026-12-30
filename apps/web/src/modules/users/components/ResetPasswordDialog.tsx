@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { UserAccount } from '@/modules/auth';
 import { FIELD, FIELD_LABEL, FORM_GRID, INPUT, PREVIEW_WARN } from '@/shared/components/form/styles';
-import { Dialog } from '@/shared/components/ui/Dialog';
+import { Dialog, useDialogLock } from '@/shared/components/ui/Dialog';
 import {
   MODAL_ACTIONS,
   MODAL_CARD_FORM,
@@ -11,7 +11,7 @@ import {
   MONO,
   btn,
 } from '@/shared/components/ui/styles';
-import { useToast } from '@/shared/hooks/useToast';
+import { useNotify } from '@/shared/hooks/useToast';
 import { errorMessage } from '@/shared/lib/errors';
 import { useResetPassword } from '../hooks/useUsers';
 import { generatePassword } from '../utils/password';
@@ -47,7 +47,8 @@ function ResetPasswordForm({
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resetPassword = useResetPassword();
-  const { notify } = useToast();
+  useDialogLock(resetPassword.isPending);
+  const notify = useNotify();
 
   const invalid = password.length < 8;
 

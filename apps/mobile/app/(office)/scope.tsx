@@ -8,13 +8,14 @@ import {
   View,
 } from 'react-native';
 import { Icon } from '../../components/Icon';
+import { formatTHB, isPositiveAmount, sanitizeAmountInput, summarizeBudget } from '../../lib';
 import { useErpStore } from '../../store/useErpStore';
-import { useShared } from '../../styles';
+import { getShared } from '../../styles';
 import { FONT_BOLD, useAppTheme, type AppTheme } from '../../theme';
 
 export default function OfficeScopeScreen() {
   const C = useAppTheme();
-  const shared = useShared();
+  const shared = getShared(C);
   const styles = useMemo(() => makeStyles(C), [C]);
   const tasks = useErpStore((s) => s.tasks);
   const addTask = useErpStore((s) => s.addTask);
@@ -22,18 +23,20 @@ export default function OfficeScopeScreen() {
   const [budget, setBudget] = useState('');
 
   const save = () => {
-    const b = Number(budget);
-    if (!name.trim() || b <= 0) return;
-    addTask(name.trim(), b);
+    const trimmedName = name.trim();
+    const amount = Number(budget);
+    if (!trimmedName || !isPositiveAmount(amount)) return;
+    addTask(trimmedName, amount);
     setName('');
     setBudget('');
   };
 
-  const totalBudget = tasks.reduce((sum, t) => sum + t.budget, 0);
-  const totalActual = tasks.reduce((sum, t) => sum + t.actualCost, 0);
-  const totalLeft = totalBudget - totalActual;
-  const usedPct =
-    totalBudget > 0 ? Math.min(100, Math.round((totalActual / totalBudget) * 100)) : 0;
+  const {
+    budget: totalBudget,
+    actual: totalActual,
+    remaining: totalLeft,
+    usedPct,
+  } = useMemo(() => summarizeBudget(tasks), [tasks]);
 
   return (
     <ScrollView
@@ -42,18 +45,18 @@ export default function OfficeScopeScreen() {
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.hero}>
-        <View style={styles.heroTop}>
+      <View style={shared.hero}>
+        <View style={shared.heroTop}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={shared.heroKicker}>งบประมาณคงเหลือ</Text>
-            <Text style={[styles.heroValue, totalLeft < 0 && { color: C.danger }]}>
-              ฿{totalLeft.toLocaleString()}
+            <Text style={[shared.heroValue, totalLeft < 0 && { color: C.danger }]}>
+              {formatTHB(totalLeft)}
             </Text>
             <Text style={shared.heroMeta}>
-              ใช้ไป ฿{totalActual.toLocaleString()} จาก ฿{totalBudget.toLocaleString()}
+              ใช้ไป {formatTHB(totalActual)} จาก {formatTHB(totalBudget)}
             </Text>
           </View>
-          <View style={styles.heroIcon}>
+          <View style={shared.iconTile}>
             <Icon name="wallet" size={22} color={C.primary} strokeWidth={1.8} />
           </View>
         </View>
@@ -91,7 +94,7 @@ export default function OfficeScopeScreen() {
             placeholderTextColor={C.faint}
             keyboardType="numeric"
             value={budget}
-            onChangeText={setBudget}
+            onChangeText={(text) => setBudget(sanitizeAmountInput(text))}
           />
         </View>
         <TouchableOpacity style={shared.primaryBtn} activeOpacity={0.85} onPress={save}>
@@ -130,7 +133,7 @@ export default function OfficeScopeScreen() {
                   <Text style={styles.pct}>{used}%</Text>
                 </View>
                 <Text style={shared.subTxt}>
-                  ฿{t.actualCost.toLocaleString()} / ฿{t.budget.toLocaleString()}
+                  {formatTHB(t.actualCost)} / {formatTHB(t.budget)}
                 </Text>
                 <View style={shared.track}>
                   <View
@@ -152,7 +155,7 @@ export default function OfficeScopeScreen() {
                     { color: remaining < 0 ? C.danger : C.ink },
                   ]}
                 >
-                  {remaining < 0 ? '-' : ''}฿{Math.abs(remaining).toLocaleString()}
+                  {formatTHB(remaining)}
                 </Text>
               </View>
             </View>
@@ -165,31 +168,6 @@ export default function OfficeScopeScreen() {
 
 const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
-    hero: {
-      backgroundColor: C.card,
-      borderRadius: 16,
-      padding: 16,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: C.border,
-    },
-    heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-    heroIcon: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.primarySoft,
-    },
-    heroValue: {
-      fontSize: 30,
-      fontFamily: FONT_BOLD,
-      letterSpacing: -0.6,
-      color: C.ink,
-      marginTop: 4,
-      fontVariant: ['tabular-nums'],
-    },
     rowTop: {
       flexDirection: 'row',
       alignItems: 'center',

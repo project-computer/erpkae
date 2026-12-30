@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import type { Role } from '@/modules/auth';
-import { useProjects, type Project } from '@/modules/budget';
+import { summarizeProject, useProjects, type Project } from '@/modules/budget';
 import { LOW_STOCK, useInventory, type InventoryItem } from '@/modules/inventory';
 import { useRequisitions, type Requisition } from '@/modules/requisitions';
-import { percent } from '@/shared/utils/format';
 
 const EMPTY_REQUISITIONS: Requisition[] = [];
 const EMPTY_INVENTORY: InventoryItem[] = [];
@@ -29,21 +28,7 @@ export function useDashboardData(role: Role, project: Project | undefined) {
 
   const inventory = inventoryQuery.data ?? EMPTY_INVENTORY;
 
-  const summary = useMemo(() => {
-    const tasks = project?.tasks ?? [];
-    const budgetSatang = tasks.reduce((s, t) => s + (t.budgetSatang ?? 0), 0);
-    const actualSatang = tasks.reduce((s, t) => s + (t.actualCostSatang ?? 0), 0);
-    return {
-      budgetSatang,
-      actualSatang,
-      remainingSatang: tasks.reduce((s, t) => s + t.remainingBudgetSatang, 0),
-      percent: percent(actualSatang, budgetSatang),
-      progress:
-        tasks.length > 0
-          ? Math.round(tasks.reduce((s, t) => s + t.progress, 0) / tasks.length)
-          : 0,
-    };
-  }, [project]);
+  const summary = useMemo(() => summarizeProject(project), [project]);
 
   // Each role sees its own queue first: admin what waits for approval, warehouse what waits for issue.
   const pending = useMemo(() => {

@@ -84,8 +84,12 @@ function run(): void {
   const sqlLiteral = `'${target.replace(/\\/g, '/').replace(/'/g, "''")}'`;
 
   const source = new Database(sourcePath, { readonly: true });
+  source.exec('PRAGMA busy_timeout = 5000;');
+  const countAll = (database: Database): Record<string, number> =>
+    Object.fromEntries(COUNTED_TABLES.map((table) => [table, countRows(database, table)]));
   let verified = true;
   try {
+    const versionBefore = (source.query('PRAGMA data_version').get() as { data_version: number }).data_version;
     source.exec(`VACUUM INTO ${sqlLiteral}`);
 
     const copy = new Database(target, { readonly: true });
@@ -101,12 +105,20 @@ function run(): void {
         console.error(`Backup has ${foreignKeyErrors.length} foreign key violations`);
         verified = false;
       }
-      // A mismatch means the API wrote between the snapshot and this comparison: run again.
+      // VACUUM INTO is a consistent point-in-time snapshot. Compare its row counts with the live
+      // database only when no other connection committed in between (PRAGMA data_version); a
+      // concurrent write is expected on a busy site and does not invalidate the snapshot.
+      const expected = countAll(source);
+      const actual = countAll(copy);
+      const moved = (source.query('PRAGMA data_version').get() as { data_version: number }).data_version !== versionBefore;
       for (const table of COUNTED_TABLES) {
-        const expected = countRows(source, table);
-        const actual = countRows(copy, table);
-        if (expected !== actual) {
-          console.error(`Row count for ${table} differs (source ${expected}, backup ${actual})`);
+        if (expected[table] === actual[table]) continue;
+        if (moved) {
+          console.log(
+            `Row count for ${table} moved during the snapshot (live ${expected[table]}, backup ${actual[table]}); keeping the point-in-time copy`
+          );
+        } else {
+          console.error(`Row count for ${table} differs (source ${expected[table]}, backup ${actual[table]})`);
           verified = false;
         }
       }

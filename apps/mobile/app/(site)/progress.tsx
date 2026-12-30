@@ -2,23 +2,21 @@ import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 import { StatusBadge } from '../../components/StatusBadge';
+import { formatTHB, summarizeBudget } from '../../lib';
 import { useErpStore } from '../../store/useErpStore';
-import { useShared } from '../../styles';
+import { getShared } from '../../styles';
 import { FONT_BOLD, useAppTheme, type AppTheme } from '../../theme';
 
 export default function SiteProgressScreen() {
   const C = useAppTheme();
-  const shared = useShared();
+  const shared = getShared(C);
   const styles = useMemo(() => makeStyles(C), [C]);
   const tasks = useErpStore((s) => s.tasks);
   const reqs = useErpStore((s) => s.reqs);
   const daysLeft = useErpStore((s) => s.daysLeft);
   const bumpProgress = useErpStore((s) => s.bumpProgress);
 
-  const overall =
-    tasks.length > 0
-      ? Math.round(tasks.reduce((sum, t) => sum + t.progress, 0) / tasks.length)
-      : 0;
+  const overall = useMemo(() => summarizeBudget(tasks).workPct, [tasks]);
 
   return (
     <ScrollView
@@ -26,16 +24,16 @@ export default function SiteProgressScreen() {
       contentContainerStyle={shared.content}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.hero}>
-        <View style={styles.heroTop}>
+      <View style={shared.hero}>
+        <View style={shared.heroTop}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={shared.heroKicker}>ความคืบหน้ารวม</Text>
-            <Text style={styles.heroValue}>{overall}%</Text>
+            <Text style={shared.heroValue}>{overall}%</Text>
             <Text style={shared.heroMeta}>
               {tasks.length} งาน · เหลือ {daysLeft} วัน
             </Text>
           </View>
-          <View style={styles.heroIcon}>
+          <View style={shared.iconTile}>
             <Icon name="progress" size={22} color={C.primary} strokeWidth={1.8} />
           </View>
         </View>
@@ -124,7 +122,7 @@ export default function SiteProgressScreen() {
                 {r.itemName} · {r.qty} {r.unit}
               </Text>
               <Text style={shared.subTxt}>
-                {r.taskName} · ฿{r.totalCost.toLocaleString()}
+                {r.taskName} · {formatTHB(r.totalCost)}
               </Text>
             </View>
             <StatusBadge status={r.status} />
@@ -137,31 +135,6 @@ export default function SiteProgressScreen() {
 
 const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
-    hero: {
-      backgroundColor: C.card,
-      borderRadius: 16,
-      padding: 16,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: C.border,
-    },
-    heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-    heroIcon: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.primarySoft,
-    },
-    heroValue: {
-      fontSize: 30,
-      fontFamily: FONT_BOLD,
-      letterSpacing: -0.6,
-      color: C.ink,
-      marginTop: 4,
-      fontVariant: ['tabular-nums'],
-    },
     taskRow: {
       flexDirection: 'row',
       alignItems: 'center',

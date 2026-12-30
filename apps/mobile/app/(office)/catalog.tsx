@@ -1,33 +1,93 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { Icon } from '../../components/Icon';
+import {
+  formatTHB,
+  isPositiveAmount,
+  isPositiveInt,
+  sanitizeAmountInput,
+  sanitizeIntInput,
+} from '../../lib';
 import { useErpStore } from '../../store/useErpStore';
-import { useShared } from '../../styles';
+import { getShared } from '../../styles';
 import { FONT_BOLD, useAppTheme, type AppTheme } from '../../theme';
 
 export default function OfficeCatalogScreen() {
   const C = useAppTheme();
-  const shared = useShared();
+  const shared = getShared(C);
   const styles = useMemo(() => makeStyles(C), [C]);
   const inventory = useErpStore((s) => s.inventory);
   const addItem = useErpStore((s) => s.addItem);
+  const setItemPrice = useErpStore((s) => s.setItemPrice);
 
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('');
   const [stock, setStock] = useState('');
   const [price, setPrice] = useState('');
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
 
-  const catalogValue = inventory.reduce((sum, i) => sum + i.stock * i.price, 0);
-  const pendingPrice = inventory.filter((i) => i.price <= 0).length;
+  const { catalogValue, pendingPrice } = useMemo(() => {
+    let value = 0;
+    let pending = 0;
+    for (const item of inventory) {
+      value += item.stock * item.price;
+      if (item.price <= 0) pending += 1;
+    }
+    return { catalogValue: value, pendingPrice: pending };
+  }, [inventory]);
 
   const save = () => {
-    const p = Number(price);
-    if (!name.trim() || !unit.trim() || p <= 0) return;
-    addItem(name.trim(), unit.trim(), Number(stock) || 0, p);
+    const trimmedName = name.trim();
+    const trimmedUnit = unit.trim();
+    const stockQty = Number(stock);
+    const unitPrice = Number(price);
+    if (!trimmedName || !trimmedUnit) {
+      Alert.alert('ข้อมูลไม่ถูกต้อง', 'กรุณากรอกชื่อวัสดุและหน่วย');
+      return;
+    }
+    if (!isPositiveInt(stockQty)) {
+      Alert.alert('จำนวนไม่ถูกต้อง', 'จำนวนต้องเป็นจำนวนเต็มมากกว่า 0');
+      return;
+    }
+    if (!isPositiveAmount(unitPrice)) {
+      Alert.alert('ราคาไม่ถูกต้อง', 'ราคาต้องมากกว่า 0');
+      return;
+    }
+    addItem(trimmedName, trimmedUnit, stockQty, unitPrice);
     setName('');
     setUnit('');
     setStock('');
     setPrice('');
+  };
+
+  const updatePriceDraft = (itemId: string, text: string) => {
+    const next = sanitizeAmountInput(text);
+    setPriceDrafts((drafts) => ({ ...drafts, [itemId]: next }));
+  };
+
+  const savePrice = (itemId: string) => {
+    const nextPrice = Number(priceDrafts[itemId] ?? '');
+    if (!isPositiveAmount(nextPrice)) {
+      Alert.alert('ราคาไม่ถูกต้อง', 'กรุณากรอกราคามากกว่า 0');
+      return;
+    }
+    if (!setItemPrice(itemId, nextPrice)) {
+      Alert.alert('กำหนดราคาไม่สำเร็จ', 'ไม่พบวัสดุที่รอกำหนดราคา');
+      return;
+    }
+    setPriceDrafts((drafts) => {
+      const rest = { ...drafts };
+      delete rest[itemId];
+      return rest;
+    });
   };
 
   return (
@@ -37,17 +97,17 @@ export default function OfficeCatalogScreen() {
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.hero}>
-        <View style={styles.heroTop}>
+      <View style={shared.hero}>
+        <View style={shared.heroTop}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={shared.heroKicker}>มูลค่าแคตตาล็อก</Text>
-            <Text style={styles.heroValue}>฿{catalogValue.toLocaleString()}</Text>
+            <Text style={shared.heroValue}>{formatTHB(catalogValue)}</Text>
             <Text style={shared.heroMeta}>
               {inventory.length} รายการวัสดุ
               {pendingPrice > 0 ? ` · ${pendingPrice} รายการรอราคา` : ' · กำหนดราคาครบแล้ว'}
             </Text>
           </View>
-          <View style={styles.heroIcon}>
+          <View style={shared.iconTile}>
             <Icon name="catalog" size={22} color={C.primary} strokeWidth={1.8} />
           </View>
         </View>
@@ -81,7 +141,7 @@ export default function OfficeCatalogScreen() {
             placeholderTextColor={C.faint}
             keyboardType="numeric"
             value={stock}
-            onChangeText={setStock}
+            onChangeText={(text) => setStock(sanitizeIntInput(text))}
           />
           <TextInput
             style={[shared.input, { flex: 1 }]}
@@ -89,7 +149,7 @@ export default function OfficeCatalogScreen() {
             placeholderTextColor={C.faint}
             keyboardType="numeric"
             value={price}
-            onChangeText={setPrice}
+            onChangeText={(text) => setPrice(sanitizeAmountInput(text))}
           />
         </View>
         <TouchableOpacity style={shared.primaryBtn} activeOpacity={0.85} onPress={save}>
@@ -121,9 +181,37 @@ export default function OfficeCatalogScreen() {
           >
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={shared.itemTitle}>{i.name}</Text>
-              <Text style={shared.subTxt}>
-                ฿{i.price.toLocaleString()} / {i.unit}
-              </Text>
+              {i.price > 0 ? (
+                <Text style={shared.subTxt}>
+                  {formatTHB(i.price)} / {i.unit}
+                </Text>
+              ) : (
+                <>
+                  <View style={[shared.badge, { backgroundColor: C.warningSoft }]}>
+                    <Text style={[shared.badgeTxt, { color: C.warning }]}>รอกำหนดราคา</Text>
+                  </View>
+                  <View style={styles.priceRow}>
+                    <TextInput
+                      style={[shared.input, styles.priceInput]}
+                      placeholder="฿ / หน่วย"
+                      placeholderTextColor={C.faint}
+                      keyboardType="numeric"
+                      value={priceDrafts[i.id] ?? ''}
+                      onChangeText={(text) => updatePriceDraft(i.id, text)}
+                      accessibilityLabel={`ราคาต่อหน่วย ${i.name}`}
+                    />
+                    <TouchableOpacity
+                      style={styles.priceBtn}
+                      activeOpacity={0.8}
+                      onPress={() => savePrice(i.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`กำหนดราคา ${i.name}`}
+                    >
+                      <Text style={styles.priceBtnTxt}>กำหนดราคา</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
             </View>
             <Text style={shared.stockPill}>
               {i.stock} {i.unit}
@@ -137,29 +225,23 @@ export default function OfficeCatalogScreen() {
 
 const makeStyles = (C: AppTheme) =>
   StyleSheet.create({
-    hero: {
-      backgroundColor: C.card,
-      borderRadius: 16,
-      padding: 16,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: C.border,
+    priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+    priceInput: {
+      flex: 1,
+      height: 36,
+      minHeight: 36,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      marginBottom: 0,
+      fontSize: 12,
     },
-    heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-    heroIcon: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
+    priceBtn: {
+      height: 36,
+      paddingHorizontal: 10,
+      borderRadius: 9,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: C.primarySoft,
     },
-    heroValue: {
-      fontSize: 30,
-      fontFamily: FONT_BOLD,
-      letterSpacing: -0.6,
-      color: C.ink,
-      marginTop: 4,
-      fontVariant: ['tabular-nums'],
-    },
+    priceBtnTxt: { fontSize: 12, fontFamily: FONT_BOLD, color: C.onPrimarySoft },
   });

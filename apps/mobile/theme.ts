@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { radius, themes, typography, type SemanticTheme, type ThemeMode } from '@erpkae/design-tokens';
 import { useErpStore } from './store/useErpStore';
@@ -45,7 +44,7 @@ export interface AppTheme {
   type: typeof typography.scale;
 }
 
-export function buildTheme(name: ThemeName): AppTheme {
+function buildTheme(name: ThemeName): AppTheme {
   const t: SemanticTheme = themes[name];
   return {
     name,
@@ -79,10 +78,16 @@ export function buildTheme(name: ThemeName): AppTheme {
   };
 }
 
+/** Built once per scheme so theme identity (and dependent memoization) stays stable. */
+const APP_THEMES: Record<ThemeName, AppTheme> = {
+  light: buildTheme('light'),
+  dark: buildTheme('dark'),
+};
+
 /** Current theme: the user's mode (light/dark/system) resolved against the OS scheme. */
 export function useAppTheme(): AppTheme {
   const mode = useErpStore((s) => s.themeMode);
   const system = useColorScheme();
   const name: ThemeName = mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : mode;
-  return useMemo(() => buildTheme(name), [name]);
+  return APP_THEMES[name];
 }
